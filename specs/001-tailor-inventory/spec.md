@@ -25,7 +25,7 @@
 - Make additional material details and Excel tools available through disclosure controls.
 - Validate all Excel rows again during confirmation and commit all rows together.
 - Keep only Inventory, Stock history, and Settings screens; remove the separate overview, chart, reports, and supplier page.
-- Retain the brown administrative identity, visible focus, dialog containment, responsive navigation, and horizontally scrolling tables.
+- Use the blue-to-violet gradient theme, visible focus, dialog containment, responsive navigation, and horizontally scrolling tables.
 - Run on localhost. No deployment is part of this change.
 
 ## Success criteria
