@@ -62,3 +62,7 @@ QA captures and reports are ignored under `others/.impeccable/review/`. There ar
 ## Remaining source-dependent work
 
 Receive and inspect the original Excel workbook, document every sheet/column/formula, and adapt the schema/import mapping and workflow to that evidence. Existing columns and dummy tailor-shop records are intentionally provisional. No claim of exact source-workbook fidelity is made.
+
+## Single-admin simplification - 2026-12-02
+
+Supersedes the previous multi-user verification. Type checking and the production build pass. All 11 API tests pass, including legacy database migration with unchanged balances, suppliers, history, and recorder names, one retained administrator, and blocked former credentials/sessions. Chrome browser checks pass for the three routes, basic material forms, optional detail preservation, stock in/out without required notes, overdraft rejection, count correction, admin profile, optional suppliers, Excel template/import/export, sign-out and admin-only sign-in, and 390px/320px layouts. Mobile inventory quantities are visible without horizontal scrolling. There are no browser JavaScript errors. Tests use isolated databases and do not open the shop inventory.

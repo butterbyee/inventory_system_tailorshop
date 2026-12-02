@@ -1,6 +1,6 @@
 # Thread & Stock
 
-A local inventory system for a tailor shop, with fictional materials and accounts. Built with a brown/amber administrative interface and the impeccable design workflow. The application runs on localhost; publishing its source to GitHub does not deploy the website.
+A local inventory system for a tailor shop, with fictional materials and one admin account. Built with a brown/amber administrative interface and the impeccable design workflow. The application runs on localhost; publishing its source to GitHub does not deploy the website.
 
 ## Repository layout
 
@@ -69,15 +69,13 @@ npm.cmd start
 
 Then open **http://127.0.0.1:3001**.
 
-## Dummy accounts
+## Admin login
 
-| Access | Email | Password |
-| --- | --- | --- |
-| Administrator | admin@threadstock.local | Admin123! |
-| Staff | staff@threadstock.local | Staff123! |
-| Viewer | viewer@threadstock.local | Viewer123! |
+Use **admin@threadstock.local** / **Admin123!** for the local demo.
 
-The login screen lets you choose a demo account and fills its credentials. All supplier names/contact details and inventory records are fictional. An administrator can add local accounts in Settings & accounts.
+There is one administrator. There are no staff/viewer logins, role selection, account lists, or account creation. The app opens directly to Inventory.
+
+Existing databases keep their current administrator's email and password. If several administrators existed, the earliest administrator is retained. Other logins and their sessions are disabled; historical account rows remain only to preserve recorder names in old stock history. Inventory, suppliers, quantities, and movement records are preserved.
 
 ## Backend and database
 
@@ -92,7 +90,7 @@ The login screen lets you choose a demo account and fills its credentials. All s
 
 SQLite is a good starting point for one shop working on one computer. If you later require multiple branches or many concurrent remote users, PostgreSQL is the recommended migration. No cloud database or paid service is required for this local version.
 
-Data is saved in **`admin/backend/data/inventory.sqlite`**, with related `-wal` and `-shm` files while running. This default path is resolved from the backend source location, so starting from a different directory still uses the same database. The first start seeds 24 material SKUs, 4 suppliers, 120 movement records, and 3 accounts. Subsequent starts preserve edits. Runtime data and `.env` files are ignored by version control. For a backup, stop the app first and copy the `admin/backend/data` directory; do not copy only the database while it is being written.
+Data is saved in **`admin/backend/data/inventory.sqlite`**, with related `-wal` and `-shm` files while running. This default path is resolved from the backend source location, so starting from a different directory still uses the same database. The first start seeds 24 material SKUs, 4 suppliers, 120 movement records, and 1 administrator account. Subsequent starts preserve edits. Runtime data and `.env` files are ignored by version control. For a backup, stop the app first and copy the `admin/backend/data` directory; do not copy only the database while it is being written.
 
 Quantities are stored as integer thousandths and costs as integer centavos to avoid floating-point balance drift. Fabrics measured in meters accept up to three decimal places. Pieces, cones, spools, packs, rolls and sets use whole numbers. Each material has its own stock unit. To track a roll by length, use `meter` and record its width/roll details in notes.
 
@@ -100,21 +98,22 @@ Stock receipts, issues, opening balances and count reconciliations are recorded 
 
 ## What works
 
-- Dashboard with live material totals, fabric meters, valuation, low-stock list and daily receipt/issue activity.
-- Inventory search by SKU/name/color/location/supplier; category/status filters; sorting and pagination.
-- Material creation/editing, supplier creation/editing and detailed material history.
-- Receive stock, issue materials to a job reference, and reconcile a physical count.
-- Stock movement search, movement/date filters and complete Excel ledger download.
-- Category valuation reports and filtered inventory workbook exports.
-- Excel import template, row-level preview and all-or-nothing import confirmation.
-- Admin/staff/viewer permissions enforced on the API, profile updates and admin account creation.
-- Responsive navigation, keyboard focus, native dialog focus containment, Escape dismissal, loading/error/empty states and reduced motion.
+- Inventory is the starting screen: search, category filter, low/out-of-stock filters, sorting, and pagination.
+- Add or edit a material. Color, cost, location, supplier, and notes are optional details.
+- Stock in and stock out need only a material and quantity. References and notes are optional.
+- Correct a physical count from the material details, with a required correction reason.
+- Stock history records changes and before/after balances; export the complete ledger to Excel.
+- Excel tools on Inventory provide the import template, preview, atomic confirmation, and filtered export.
+- Settings holds the admin display name and optional supplier management.
+- Responsive desktop/mobile layouts, keyboard focus, dialog containment, and loading/error/empty states.
+
+The separate overview dashboard, chart, valuation report, supplier page, and team management screens were removed to keep daily inventory work simple. Costs still appear in material details and exported inventory.
 
 ## Original Excel reference — pending
 
 **The original inventory workbook was not attached or found in the workspace. Its exact sheets, columns, formulas and inventory process have not been mapped yet.** The user confirmed that it should be the source of truth and that the business is a tailor shop. The initial data model is therefore provisional, rather than a claimed reproduction of the unseen workbook.
 
-Until the original is available, use **Inventory → Import → Download Excel template**. The `Inventory` worksheet has these columns in order:
+Until the original is available, use **Inventory > Excel tools > Import > Download Excel template**. The `Inventory` worksheet has these columns in order:
 
 | Column | Format |
 | --- | --- |

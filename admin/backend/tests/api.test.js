@@ -5,9 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ExcelJS from 'exceljs';
 import { createApp } from '../src/app.js';
-import { createDatabase } from '../src/db.js';
+import { createDatabase, getMovements, hashPassword } from '../src/db.js';
+import { DatabaseSync } from 'node:sqlite';
+import { createHash } from 'node:crypto';
 
-let db,server,base,admin,staff,viewer;
+let db,server,base,admin;
 async function request(path,{body,method=body?'POST':'GET',cookie=admin,headers={}}={}) {
   const response=await fetch(`${base}/api${path}`,{method,headers:{...(cookie?{cookie}:{}),...(body&&!(body instanceof FormData)?{'Content-Type':'application/json'}:{}),...headers},...(body?{body:body instanceof FormData?body:JSON.stringify(body)}:{})});
   const data=response.headers.get('content-type')?.includes('application/json')?await response.json():Buffer.from(await response.arrayBuffer());
@@ -19,31 +21,34 @@ before(async()=>{
   server=result.app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
   base=`http://127.0.0.1:${server.address().port}`;
   admin=(await request('/auth/login',{body:{email:'admin@threadstock.local',password:'Admin123!'},cookie:null})).cookie;
-  staff=(await request('/auth/login',{body:{email:'staff@threadstock.local',password:'Staff123!'},cookie:null})).cookie;
-  viewer=(await request('/auth/login',{body:{email:'viewer@threadstock.local',password:'Viewer123!'},cookie:null})).cookie;
 });
 after(async()=>{await new Promise(resolve=>server.close(resolve));db.close();});
 
 test('authentication requires session; passwords and token hashes never leave the API',async()=>{
   assert.equal((await request('/workspace',{cookie:null})).status,401);
   assert.equal((await request('/auth/login',{body:{email:'admin@threadstock.local',password:'wrong'},cookie:null})).status,401);
-  const r=await request('/workspace');assert.equal(r.status,200);assert.equal(r.data.items.length,24);assert.equal(r.data.user.role,'admin');
+  const r=await request('/workspace');assert.equal(r.status,200);assert.equal(r.data.items.length,24);assert.equal(r.data.user.email,'admin@threadstock.local');assert(!Object.hasOwn(r.data,'users'));assert(!Object.hasOwn(r.data.user,'role'));
   assert(!JSON.stringify(r.data).includes('password_hash'));assert(!JSON.stringify(r.data).includes('token_hash'));
   const login=await request('/auth/login',{body:{email:'admin@threadstock.local',password:'Admin123!'},cookie:null});
   assert.match(login.response.headers.get('set-cookie'),/HttpOnly/);assert.match(login.response.headers.get('set-cookie'),/SameSite=Strict/);
   assert.equal((await request('/auth/logout',{method:'POST',cookie:login.cookie})).status,200);
   assert.equal((await request('/auth/me',{cookie:login.cookie})).status,401);
 });
-test('roles and foreign origins are rejected by the server',async()=>{
-  assert.equal((await request('/items',{body:newItem(),cookie:viewer})).status,403);
-  assert.equal((await request('/users',{body:{name:'New user',email:'new@example.com',password:'Password123!',role:'admin'},cookie:staff})).status,403);
-  assert.equal((await request('/movements',{body:{itemId:1,type:'adjust',quantity:1,expectedQuantity:42.5,reason:'Test count'},cookie:staff})).status,403);
+test('only one admin can sign in; account creation and foreign origins are rejected',async()=>{
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n,1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users WHERE active=1').get().n,1);
+  for(const role of ['staff','viewer']) {
+    const password=role==='staff'?'Staff123!':'Viewer123!';
+    assert.equal((await request('/auth/login',{body:{email:role+'@threadstock.local',password},cookie:null})).status,401);
+  }
+  for(const role of ['admin','staff','viewer']) assert.equal((await request('/users',{body:{name:'Extra account',email:'extra@example.com',password:'Password123!',role}})).status,404);
+  assert.equal((await request('/users')).status,404);
   assert.equal((await request('/items',{body:newItem(),headers:{origin:'https://external.example'}})).status,403);
-  assert.equal((await request('/workspace',{cookie:viewer})).data.users.length,0);
+  assert.throws(()=>db.prepare('INSERT INTO users(name,email,password_hash,role,active,created_at) VALUES(?,?,?,?,?,?)').run('Extra admin','extra@example.com',hashPassword('Password123!'),'admin',1,new Date().toISOString()),/UNIQUE/);
 });
 test('stock remains exact across fractional receipts/issues and rejected overdrafts',async()=>{
   const created=await request('/items',{body:newItem()});assert.equal(created.status,201);const id=created.data.id;
-  for(const [type,quantity] of [['receive',0.1],['receive',0.2],['issue',0.3]]) assert.equal((await request('/movements',{body:{itemId:id,type,quantity,reference:'JOB-TEST',reason:'Fractional stock test'},cookie:staff})).status,201);
+  for(const [type,quantity] of [['receive',0.1],['receive',0.2],['issue',0.3]]) assert.equal((await request('/movements',{body:{itemId:id,type,quantity,reference:'JOB-TEST',reason:'Fractional stock test'}})).status,201);
   let row=db.prepare('SELECT quantity_milli FROM items WHERE id=?').get(id);assert.equal(row.quantity_milli,10500);
   const count=db.prepare('SELECT COUNT(*) AS n FROM movements WHERE item_id=?').get(id).n;
   assert.equal((await request('/movements',{body:{itemId:id,type:'issue',quantity:20,reason:'Too much stock'}})).status,409);
@@ -73,12 +78,10 @@ test('simultaneous issues cannot spend the same balance twice',async()=>{
   assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);
   assert.equal(db.prepare('SELECT quantity_milli FROM items WHERE id=?').get(id).quantity_milli,250);
 });
-test('unique SKUs, supplier links and user accounts are validated',async()=>{
+test('unique SKUs and supplier links are validated',async()=>{
   const item=newItem();assert.equal((await request('/items',{body:item})).status,201);assert.equal((await request('/items',{body:item})).status,409);
   assert.equal((await request('/items',{body:newItem({supplierId:999999})})).status,400);
-  const supplier=await request('/suppliers',{body:{name:'Test supply',contact:'Test person',email:'test@example.com',phone:'',address:''},cookie:staff});assert.equal(supplier.status,201);
-  const user=await request('/users',{body:{name:'New viewer',email:'testviewer@example.com',password:'Password123!',role:'viewer'}});assert.equal(user.status,201);
-  const login=await request('/auth/login',{body:{email:'testviewer@example.com',password:'Password123!'},cookie:null});assert.equal(login.status,200);assert.equal(login.data.user.role,'viewer');
+  const supplier=await request('/suppliers',{body:{name:'Test supply',contact:'Test person',email:'test@example.com',phone:'',address:''}});assert.equal(supplier.status,201);
 });
 test('Excel preview is read-only and confirmation imports exact decimal values',async()=>{
   const template=await request('/import/template');assert.equal(template.status,200);
@@ -106,4 +109,62 @@ test('SQLite data survives closing and reopening without reseeding',()=>{
   disk.prepare('UPDATE items SET notes=? WHERE id=1').run('Persisted across restart');disk.close();
   disk=createDatabase(path);assert.equal(disk.prepare('SELECT notes FROM items WHERE id=1').get().notes,'Persisted across restart');assert.equal(disk.prepare('SELECT COUNT(*) AS n FROM items').get().n,initial);disk.close();
   rmSync(directory,{recursive:true});
+});
+
+test('existing multi-user databases keep balances and recorder names with only one working login',async()=>{
+  const directory=mkdtempSync(join(tmpdir(),'threadstock-upgrade-')),path=join(directory,'inventory.sqlite');
+  let legacy,template,upgraded,localServer;
+  try {
+    template=createDatabase(':memory:');
+    legacy=new DatabaseSync(path);
+    legacy.exec(`CREATE TABLE users (
+      id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','staff','viewer')), created_at TEXT NOT NULL
+    ); PRAGMA foreign_keys=ON; PRAGMA user_version=1;`);
+    const now=new Date().toISOString();
+    for(const [id,name,email,password,role] of [
+      [1,'Shop owner','owner@example.com','Owner123!','admin'],
+      [2,'Former staff','staff@threadstock.local','Staff123!','staff'],
+      [3,'Former viewer','viewer@threadstock.local','Viewer123!','viewer'],
+      [4,'Other admin','other@example.com','Other123!','admin'],
+    ]) legacy.prepare('INSERT INTO users VALUES(?,?,?,?,?,?)').run(id,name,email,hashPassword(password),role,now);
+    for(const table of ['sessions','suppliers','items','movements']) {
+      legacy.exec(template.prepare('SELECT sql FROM sqlite_master WHERE type=? AND name=?').get('table',table).sql);
+      if(table==='sessions')continue;
+      for(const row of template.prepare(`SELECT * FROM ${table}`).all()) {
+        const values=Object.values(row);
+        legacy.prepare(`INSERT INTO ${table} VALUES(${values.map(()=>'?').join(',')})`).run(...values);
+      }
+    }
+    template.close();template=null;
+    for(const id of [2,3,4])legacy.prepare('UPDATE movements SET user_id=? WHERE id=?').run(id,id);
+    for(const id of [1,2,3,4])legacy.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update('legacy-token-'+id).digest('hex'),id,new Date(Date.now()+3600000).toISOString());
+    const items=legacy.prepare('SELECT * FROM items ORDER BY id').all();
+    const movements=getMovements(legacy),suppliers=legacy.prepare('SELECT * FROM suppliers ORDER BY id').all();
+    legacy.close();legacy=null;
+    const result=createApp({databasePath:path});upgraded=result.db;
+    assert.deepEqual(upgraded.prepare('SELECT * FROM items ORDER BY id').all(),items);
+    assert.deepEqual(upgraded.prepare('SELECT * FROM suppliers ORDER BY id').all(),suppliers);
+    assert.deepEqual(getMovements(upgraded),movements);
+    assert.deepEqual(upgraded.prepare('PRAGMA foreign_key_check').all(),[]);
+    assert.deepEqual(upgraded.prepare('SELECT id FROM users WHERE active=1').all().map(r=>r.id),[1]);
+    assert.equal(upgraded.prepare('SELECT COUNT(*) AS n FROM sessions').get().n,1);
+    localServer=result.app.listen(0,'127.0.0.1');await new Promise(resolve=>localServer.once('listening',resolve));
+    const url=`http://127.0.0.1:${localServer.address().port}/api`;
+    for(const [id,email,password] of [[2,'staff@threadstock.local','Staff123!'],[3,'viewer@threadstock.local','Viewer123!'],[4,'other@example.com','Other123!']]) {
+      const login=await fetch(url+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+      assert.equal(login.status,401);
+      assert.equal((await fetch(url+'/workspace',{headers:{cookie:'session=legacy-token-'+id}})).status,401);
+    }
+    assert.equal((await fetch(url+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'owner@example.com',password:'Owner123!'})})).status,200);
+    assert.equal((await fetch(url+'/workspace',{headers:{cookie:'session=legacy-token-1'}})).status,200);
+    await new Promise(resolve=>localServer.close(resolve));localServer=null;upgraded.close();upgraded=null;
+    upgraded=createDatabase(path);
+    assert.deepEqual(upgraded.prepare('SELECT id FROM users WHERE active=1').all().map(r=>r.id),[1]);
+    assert.deepEqual(getMovements(upgraded),movements);
+  } finally {
+    if(localServer)await new Promise(resolve=>localServer.close(resolve));
+    legacy?.close();template?.close();upgraded?.close();
+    rmSync(directory,{recursive:true});
+  }
 });

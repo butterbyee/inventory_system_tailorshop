@@ -14,7 +14,6 @@ export const itemSchema = z.object({
   }
 });
 export const supplierSchema = z.object({name:text(120).min(1),contact:text(100).default(''),email:z.union([z.email(),z.literal('')]).default(''),phone:text(40).default(''),address:text(200).default('')});
-export const userSchema = z.object({name:text(100).min(2),email:z.email().max(200).transform(s=>s.toLowerCase()),password:z.string().min(8).max(128),role:z.enum(['admin','staff','viewer'])});
 export const movementSchema = z.object({itemId:z.number().int().positive(),type:z.enum(['receive','issue','adjust']),quantity,
   expectedQuantity: quantity.optional(), reference:text(80).default(''),reason:text(500).min(3,'Enter a reason with at least 3 characters.')});
 export function parse(schema,input) {

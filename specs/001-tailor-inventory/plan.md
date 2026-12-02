@@ -40,3 +40,7 @@ specs/001-tailor-inventory/ specification, plan, data model, contracts, tasks
 ## Implementation Decisions
 
 Use same-origin proxied cookies, bounded sessions and local login throttling. Validate every write. Use integer thousandths to avoid floating-point stock drift. Countable units reject fractional values. A protected-focus drawer handles material editing and stock movements. Use responsive tables rather than discarding columns on mobile. Import previews never mutate stock; confirmation validates the complete workbook again inside a transaction.
+
+## Scope update - 2026-12-02
+
+The current implementation uses one active administrator and no account-management APIs. Inventory is the starting screen; Stock history and Settings are the other routes. Extra material details, suppliers, and Excel tools use optional disclosures. The earlier dashboard, reports, and role guards have been superseded. Existing databases retain stock data and historical recorder identities while other logins and sessions are disabled.

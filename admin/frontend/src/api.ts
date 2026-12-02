@@ -23,4 +23,4 @@ export const shortDate=(date:string)=>new Intl.DateTimeFormat('en-PH',{month:'sh
 export const fullDate=(date:string)=>new Intl.DateTimeFormat('en-PH',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Manila'}).format(new Date(date));
 export const initials=(name:string)=>name.split(' ').filter(Boolean).map(s=>s[0]).slice(0,2).join('');
 export const unitLabel=(unit:string,n:number)=>unit==='meter'?'m':unit==='piece'?'pcs':unit==='set'?(n===1?'set':'sets'):n===1?unit:`${unit}s`;
-export const movementLabel={opening:'Opening balance',receive:'Received',issue:'Issued',adjust:'Count adjusted'};
+export const movementLabel={opening:'Starting stock',receive:'Stock in',issue:'Stock out',adjust:'Count corrected'};

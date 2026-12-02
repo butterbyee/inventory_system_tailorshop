@@ -12,11 +12,11 @@ Confirmed by the user on 2026-11-24: React.js frontend and Node.js/Express backe
 
 ## Users
 
-Confirmed: a tailor shop. Assumption: the owner and stockroom staff receive materials, issue them for tailoring jobs, and check remaining quantities. Admin, staff, and viewer are demonstration roles.
+Confirmed: a tailor shop. Updated 2026-12-02: the user wants a simple inventory system with exactly one administrator and no other users. That administrator manages materials, records stock in/out, and checks remaining quantities. No role selection or account management.
 
 ## Product Purpose
 
-Turn the shop's Excel inventory into a working local inventory application with dummy records and accounts. The workbook is the intended source of truth for the final fields.
+Turn the shop's Excel inventory into a working local inventory application with dummy records and one admin account. The workbook is the intended source of truth for the final fields.
 
 ## Operating Context
 

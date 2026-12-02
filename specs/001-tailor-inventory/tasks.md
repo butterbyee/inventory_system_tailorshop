@@ -41,3 +41,13 @@
 ## Phase 8: Convergence — source-dependent follow-up
 
 - [ ] T016 [Source-dependent] After the user provides the original Excel workbook, map its actual sheets/columns/formulas in data-model.md and contracts/api.md, then adapt admin/backend/src/spreadsheets.js and the material workflow to match. Do not infer the missing workbook's structure. This remains open while the verified provisional localhost demo is available.
+
+## Single-admin simplification - 2026-12-02
+
+- [x] Replace role switching and team management with one administrator login.
+- [x] Enforce one active administrator and migrate legacy databases without losing stock history.
+- [x] Make Inventory the starting screen and retain Stock history and Settings.
+- [x] Move extra material fields, suppliers, and Excel tools behind optional disclosures.
+- [x] Update API, browser workflows, setup instructions, and current contracts.
+
+The role/account, dashboard, and reports portions of the earlier completed tasks describe the previous version and are superseded by this scope.

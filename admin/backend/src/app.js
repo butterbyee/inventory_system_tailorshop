@@ -7,8 +7,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
-import { createDatabase, defaultDatabasePath, getItems, getMovements, publicUser, verifyPassword, hashPassword, transaction, categories, units } from './db.js';
-import { itemSchema, supplierSchema, userSchema, movementSchema, parse, fail, text } from './validation.js';
+import { createDatabase, defaultDatabasePath, getItems, getMovements, publicUser, verifyPassword, transaction, categories, units } from './db.js';
+import { itemSchema, supplierSchema, movementSchema, parse, fail, text } from './validation.js';
 import { inventoryBook, movementBook, previewImport, insertItem, commitImport } from './spreadsheets.js';
 
 const tokenHash=value=>createHash('sha256').update(value).digest('hex');
@@ -36,7 +36,7 @@ export function createApp({databasePath=process.env.DATABASE_PATH || defaultData
     const key=req.ip, now=Date.now(); let attempt=attempts.get(key);
     if(attempt&&attempt.until<now) { attempts.delete(key); attempt=null; }
     if(attempt?.count>=10) return res.status(429).json({error:'Too many sign-in attempts. Try again in 15 minutes.'});
-    const user=db.prepare('SELECT * FROM users WHERE email=?').get(email.trim().toLowerCase());
+    const user=db.prepare("SELECT * FROM users WHERE email=? AND active=1 AND role='admin'").get(email.trim().toLowerCase());
     if(!user||!verifyPassword(password,user.password_hash)) {
       attempts.set(key,{count:(attempt?.count||0)+1,until:attempt?.until||now+15*60*1000});
       return res.status(401).json({error:'Email or password is incorrect. Check the demo credentials below.'});
@@ -49,12 +49,10 @@ export function createApp({databasePath=process.env.DATABASE_PATH || defaultData
   });
   app.use('/api',(req,res,next)=> {
     const token=req.cookies.session;
-    const user=token&&db.prepare('SELECT u.* FROM users u JOIN sessions s ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(tokenHash(token),new Date().toISOString());
+    const user=token&&db.prepare("SELECT u.* FROM users u JOIN sessions s ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.active=1 AND u.role='admin'").get(tokenHash(token),new Date().toISOString());
     if(!user) return res.status(401).json({error:'Your session has ended. Sign in to continue.'});
     req.user=user; next();
   });
-  const write=(req,res,next)=>req.user.role==='viewer'?res.status(403).json({error:'Your viewer account has read-only access.'}):next();
-  const admin=(req,res,next)=>req.user.role!=='admin'?res.status(403).json({error:'An administrator account is required.'}):next();
   app.get('/api/auth/me',(req,res)=>res.json({user:publicUser(req.user)}));
   app.post('/api/auth/logout',(req,res)=> {
     db.prepare('DELETE FROM sessions WHERE token_hash=?').run(tokenHash(req.cookies.session));
@@ -63,16 +61,15 @@ export function createApp({databasePath=process.env.DATABASE_PATH || defaultData
   app.get('/api/workspace',(req,res)=>res.json({
     user:publicUser(req.user),items:getItems(db),movements:getMovements(db),
     suppliers:db.prepare('SELECT * FROM suppliers ORDER BY name').all(),
-    users:req.user.role==='admin'?db.prepare('SELECT id,name,email,role,created_at FROM users ORDER BY id').all().map(publicUser):[],
     categories,units,
   }));
   function checkSupplier(id) { if(id&&!db.prepare('SELECT id FROM suppliers WHERE id=?').get(id)) fail(400,'Choose an existing supplier.'); }
-  app.post('/api/items',write,(req,res)=> {
+  app.post('/api/items',(req,res)=> {
     const item=parse(itemSchema,req.body);checkSupplier(item.supplierId);
     const id=transaction(db,()=>insertItem(db,item,req.user.id));
     res.status(201).json({id});
   });
-  app.patch('/api/items/:id',write,(req,res)=> {
+  app.patch('/api/items/:id',(req,res)=> {
     const current=db.prepare('SELECT * FROM items WHERE id=? AND archived=0').get(req.params.id);
     if(!current) fail(404,'Material not found.');
     if(Object.hasOwn(req.body,'quantity')) fail(400,'Use Receive, Issue, or Reconcile to change stock quantities.');
@@ -82,9 +79,8 @@ export function createApp({databasePath=process.env.DATABASE_PATH || defaultData
     db.prepare('UPDATE items SET sku=?,name=?,category=?,color=?,unit=?,reorder_milli=?,cost_cents=?,location=?,supplier_id=?,notes=?,updated_at=? WHERE id=?').run(item.sku,item.name,item.category,item.color,item.unit,Math.round(item.reorderLevel*1000),Math.round(item.unitCost*100),item.location,item.supplierId,item.notes,new Date().toISOString(),current.id);
     res.json({ok:true});
   });
-  app.post('/api/movements',write,(req,res)=> {
+  app.post('/api/movements',(req,res)=> {
     const m=parse(movementSchema,req.body);
-    if(m.type==='adjust'&&req.user.role!=='admin') fail(403,'Only administrators can reconcile a physical stock count.');
     transaction(db,()=> {
       const item=db.prepare('SELECT * FROM items WHERE id=? AND archived=0').get(m.itemId);
       if(!item) fail(404,'Material not found.');
@@ -103,21 +99,16 @@ export function createApp({databasePath=process.env.DATABASE_PATH || defaultData
     });
     res.status(201).json({ok:true});
   });
-  app.post('/api/suppliers',write,(req,res)=> {
+  app.post('/api/suppliers',(req,res)=> {
     const s=parse(supplierSchema,req.body);
     const id=Number(db.prepare('INSERT INTO suppliers(name,contact,email,phone,address,created_at) VALUES(?,?,?,?,?,?)').run(s.name,s.contact,s.email,s.phone,s.address,new Date().toISOString()).lastInsertRowid);
     res.status(201).json({id});
   });
-  app.patch('/api/suppliers/:id',write,(req,res)=> {
+  app.patch('/api/suppliers/:id',(req,res)=> {
     const s=parse(supplierSchema,req.body);
     if(!db.prepare('SELECT id FROM suppliers WHERE id=?').get(req.params.id)) fail(404,'Supplier not found.');
     db.prepare('UPDATE suppliers SET name=?,contact=?,email=?,phone=?,address=? WHERE id=?').run(s.name,s.contact,s.email,s.phone,s.address,req.params.id);
     res.json({ok:true});
-  });
-  app.post('/api/users',admin,(req,res)=> {
-    const user=parse(userSchema,req.body);
-    const id=Number(db.prepare('INSERT INTO users(name,email,password_hash,role,created_at) VALUES(?,?,?,?,?)').run(user.name,user.email,hashPassword(user.password),user.role,new Date().toISOString()).lastInsertRowid);
-    res.status(201).json({id});
   });
   app.patch('/api/profile',(req,res)=> {
     const {name}=parse(z.object({name:text(100).min(2)}),req.body);
@@ -139,7 +130,7 @@ export function createApp({databasePath=process.env.DATABASE_PATH || defaultData
   app.get('/api/export/movements',(req,res)=>download(res,movementBook(getMovements(db)),'thread-stock-movements.xlsx'));
   app.get('/api/import/template',(req,res)=>download(res,inventoryBook([{sku:'FAB-NEW-001',name:'Example cotton fabric',category:'Fabrics',color:'Natural',unit:'meter',quantity:10.5,reorderLevel:5,unitCost:150,location:'Rack A',supplierName:'',notes:'Replace this example before importing.'}],true),'thread-stock-import-template.xlsx'));
   const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:4*1024*1024,files:1},fileFilter:(req,file,cb)=>cb(file.originalname.toLowerCase().endsWith('.xlsx')?null:Object.assign(new Error('Upload an .xlsx workbook.'),{status:400}),file.originalname.toLowerCase().endsWith('.xlsx'))});
-  for(const action of ['preview','confirm']) app.post(`/api/import/${action}`,write,upload.single('file'),async(req,res)=> {
+  for(const action of ['preview','confirm']) app.post(`/api/import/${action}`,upload.single('file'),async(req,res)=> {
     if(!req.file) fail(400,'Choose an .xlsx workbook to import.');
     const preview=await previewImport(db,req.file.buffer);
     if(action==='preview') return res.json(preview);

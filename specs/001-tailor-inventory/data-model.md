@@ -1,6 +1,6 @@
 # Data model
 
-- **users**: id, name, unique email, password_hash (scrypt), role (admin/staff/viewer), created_at.
+- **users**: id, name, unique email, password_hash (scrypt), role (admin), active (one active account enforced by a unique partial index), created_at. Legacy account rows remain inactive only to preserve movement recorder names.
 - **sessions**: token_hash (SHA-256), user_id FK, expires_at. Raw token exists only in cookie.
 - **suppliers**: id, name, contact, email, phone, address, created_at.
 - **items**: id, unique sku, name, category, color, unit, quantity_milli, reorder_milli, cost_cents, location, supplier_id nullable FK, notes, archived, created_at, updated_at.

@@ -8,7 +8,7 @@ export const defaultDatabasePath = fileURLToPath(new URL('../data/inventory.sqli
 
 export const categories = ['Fabrics', 'Threads', 'Trims & notions', 'Tools & equipment', 'Packaging'];
 export const units = ['meter', 'piece', 'cone', 'spool', 'pack', 'roll', 'set'];
-export const publicUser = row => row && ({ id: row.id, name: row.name, email: row.email, role: row.role, createdAt: row.created_at });
+export const publicUser = row => row && ({ id: row.id, name: row.name, email: row.email, createdAt: row.created_at });
 export function hashPassword(password) {
   const salt = randomBytes(16).toString('hex');
   return `${salt}:${scryptSync(password, salt, 64).toString('hex')}`;
@@ -31,7 +31,8 @@ export function createDatabase(path = defaultDatabasePath) {
     PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-      password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','staff','viewer')),
+      password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role = 'admin'),
+      active INTEGER NOT NULL DEFAULT 0 CHECK(active IN (0,1)),
       created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS sessions (
@@ -60,9 +61,28 @@ export function createDatabase(path = defaultDatabasePath) {
     CREATE INDEX IF NOT EXISTS movements_date ON movements(created_at);
     CREATE INDEX IF NOT EXISTS movements_item ON movements(item_id);
     CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
-    PRAGMA user_version = 1;
   `);
   if (!db.prepare('SELECT id FROM users LIMIT 1').get()) seed(db);
+  // Keep old account rows for historical recorder names, but allow only one login.
+  // This also upgrades existing databases without changing inventory or its ledger.
+  transaction(db, () => {
+    if (!db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'active')) {
+      db.exec('ALTER TABLE users ADD COLUMN active INTEGER NOT NULL DEFAULT 0 CHECK(active IN (0,1))');
+    }
+    const administrator = db.prepare("SELECT id FROM users WHERE role='admin' ORDER BY active DESC, id LIMIT 1").get();
+    if (!administrator) throw new Error('The inventory database needs an existing administrator account.');
+    db.prepare('UPDATE users SET active=0 WHERE id<>? AND active<>0').run(administrator.id);
+    db.prepare('UPDATE users SET active=1 WHERE id=?').run(administrator.id);
+    db.prepare('DELETE FROM sessions WHERE user_id<>?').run(administrator.id);
+    db.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS single_active_admin ON users((1)) WHERE active=1;
+      CREATE TRIGGER IF NOT EXISTS active_admin_insert BEFORE INSERT ON users
+        WHEN NEW.active=1 AND NEW.role<>'admin' BEGIN SELECT RAISE(ABORT, 'Only the administrator can sign in'); END;
+      CREATE TRIGGER IF NOT EXISTS active_admin_update BEFORE UPDATE ON users
+        WHEN NEW.active=1 AND NEW.role<>'admin' BEGIN SELECT RAISE(ABORT, 'Only the administrator can sign in'); END;
+      PRAGMA user_version = 2;
+    `);
+  });
   return db;
 }
 
@@ -95,8 +115,6 @@ function seed(db) {
   transaction(db, () => {
     const user = db.prepare('INSERT INTO users(name,email,password_hash,role,created_at) VALUES(?,?,?,?,?)');
     user.run('Alex Reyes', 'admin@threadstock.local', hashPassword('Admin123!'), 'admin', now);
-    user.run('Jamie Santos', 'staff@threadstock.local', hashPassword('Staff123!'), 'staff', now);
-    user.run('Morgan Cruz', 'viewer@threadstock.local', hashPassword('Viewer123!'), 'viewer', now);
     const supplier = db.prepare('INSERT INTO suppliers(name,contact,email,phone,address,created_at) VALUES(?,?,?,?,?,?)');
     supplier.run('Metro Textile Trading', 'Andrea Lim', 'orders@metrotextile.example', '0900 000 0101', 'Sample address · Divisoria, Manila', now);
     supplier.run('Golden Spool Supply', 'Rico Tan', 'hello@goldenspool.example', '0900 000 0102', 'Sample address · Marilao, Bulacan', now);
@@ -140,7 +158,7 @@ function seed(db) {
       deltas.forEach((delta,j) => {
         const type = delta > 0 ? 'receive' : 'issue';
         const date = ago([12,8,5,1][j] + index % 3, 1 + index % 7);
-        move.run(id,type,delta,balance,balance+delta,`${delta>0?'PO':'JOB'}-${String(1040+index*4+j).padStart(4,'0')}`,delta>0?'Material delivery received':'Issued for tailoring order',j%2+1,date);
+        move.run(id,type,delta,balance,balance+delta,`${delta>0?'PO':'JOB'}-${String(1040+index*4+j).padStart(4,'0')}`,delta>0?'Material delivery received':'Issued for tailoring order',1,date);
         balance += delta;
       });
     });
