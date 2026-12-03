@@ -28,7 +28,7 @@ Run the application on localhost; do not deploy the website. The user authorized
 
 ## Brand Commitments
 
-Preserve the established administrative shell and compact tabular workflow. Updated 2026-12-02: the user requested a new gradient color theme. Use blue-to-violet gradients for the sidebar and primary actions, soft cool gradient backgrounds, and white table/form surfaces. Continue using the impeccable quality floor. Thread & Stock is a provisional demo name, not a claimed business identity.
+Preserve the established administrative shell and compact tabular workflow. Updated 2026-12-02: the user requested a new gradient color theme. Use blue-to-violet gradients for the sidebar and primary actions, soft cool gradient backgrounds, and white table/form surfaces. Updated 2026-12-03: improve reading comfort with self-hosted Manrope, larger type, a clear size hierarchy, and more consistent spacing. Continue using the impeccable quality floor. Thread & Stock is a provisional demo name, not a claimed business identity.
 
 ## Evidence on Hand
 

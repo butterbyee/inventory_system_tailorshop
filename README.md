@@ -86,7 +86,7 @@ Existing databases keep their current administrator's email and password. If sev
 | Database | SQLite through `node:sqlite` | Persistent local storage without a database server |
 | Spreadsheet handling | ExcelJS | XLSX template, preview, atomic import and export |
 | Validation | Zod | Server-side validation of all writes |
-| Icons / typography | Lucide / self-hosted Geist | Consistent administrative interface |
+| Icons / typography | Lucide / self-hosted Manrope | Consistent administrative interface |
 
 SQLite is a good starting point for one shop working on one computer. If you later require multiple branches or many concurrent remote users, PostgreSQL is the recommended migration. No cloud database or paid service is required for this local version.
 
