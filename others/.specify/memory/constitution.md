@@ -1,4 +1,4 @@
-# Thread & Stock Constitution
+# Jessy Apparel Constitution
 
 ## Core Principles
 

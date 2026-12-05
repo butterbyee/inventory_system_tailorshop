@@ -61,7 +61,7 @@ export default function App() {
     const change = () => { setPage(pageFromHash()); setMobile(false); };
     window.addEventListener('hashchange', change); return () => window.removeEventListener('hashchange', change);
   }, []);
-  useEffect(() => { document.title = (page === 'settings' ? 'Settings' : pages.find(p => p.id === page)?.label) + ' · Thread & Stock'; }, [page]);
+  useEffect(() => { document.title = (page === 'settings' ? 'Settings' : pages.find(p => p.id === page)?.label) + ' · Jessy Apparel'; }, [page]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 4500); return () => clearTimeout(id); }, [toast]);
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -110,7 +110,7 @@ export default function App() {
             {page === 'movements' && <Movements data={data} open={setDrawer} notify={setToast} />}
             {page === 'settings' && <WorkspaceSettings data={data} open={setDrawer} refresh={refresh} notify={setToast} />}
           </div>
-          <footer className="workspace-footer"><span>Thread & Stock · Local inventory</span><span>Sample materials and suppliers</span></footer>
+          <footer className="workspace-footer"><span>Jessy Apparel · Local inventory</span><span>Sample materials and suppliers</span></footer>
         </>}
       </main>
     </div>

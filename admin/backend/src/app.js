@@ -125,10 +125,10 @@ export function createApp({databasePath=process.env.DATABASE_PATH || defaultData
     if(typeof q==='string') items=items.filter(i=>[i.name,i.sku,i.color,i.location,i.supplierName].join(' ').toLowerCase().includes(q.toLowerCase()));
     if(typeof category==='string'&&category) items=items.filter(i=>i.category===category);
     if(typeof status==='string'&&status) items=items.filter(i=>status==='attention'?i.status!=='In stock':i.status===status);
-    return download(res,inventoryBook(items),'thread-stock-inventory.xlsx');
+    return download(res,inventoryBook(items),'jessy-apparel-inventory.xlsx');
   });
-  app.get('/api/export/movements',(req,res)=>download(res,movementBook(getMovements(db)),'thread-stock-movements.xlsx'));
-  app.get('/api/import/template',(req,res)=>download(res,inventoryBook([{sku:'FAB-NEW-001',name:'Example cotton fabric',category:'Fabrics',color:'Natural',unit:'meter',quantity:10.5,reorderLevel:5,unitCost:150,location:'Rack A',supplierName:'',notes:'Replace this example before importing.'}],true),'thread-stock-import-template.xlsx'));
+  app.get('/api/export/movements',(req,res)=>download(res,movementBook(getMovements(db)),'jessy-apparel-movements.xlsx'));
+  app.get('/api/import/template',(req,res)=>download(res,inventoryBook([{sku:'FAB-NEW-001',name:'Example cotton fabric',category:'Fabrics',color:'Natural',unit:'meter',quantity:10.5,reorderLevel:5,unitCost:150,location:'Rack A',supplierName:'',notes:'Replace this example before importing.'}],true),'jessy-apparel-import-template.xlsx'));
   const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:4*1024*1024,files:1},fileFilter:(req,file,cb)=>cb(file.originalname.toLowerCase().endsWith('.xlsx')?null:Object.assign(new Error('Upload an .xlsx workbook.'),{status:400}),file.originalname.toLowerCase().endsWith('.xlsx'))});
   for(const action of ['preview','confirm']) app.post(`/api/import/${action}`,upload.single('file'),async(req,res)=> {
     if(!req.file) fail(400,'Choose an .xlsx workbook to import.');

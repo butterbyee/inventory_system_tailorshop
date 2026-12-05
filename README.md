@@ -1,4 +1,4 @@
-# Thread & Stock
+# Jessy Apparel
 
 A local inventory system for a tailor shop, with fictional materials and one admin account. Built with a blue-to-violet gradient administrative interface and the impeccable design workflow. The application runs on localhost; publishing its source to GitHub does not deploy the website.
 

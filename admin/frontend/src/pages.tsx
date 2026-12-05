@@ -22,7 +22,7 @@ export function Inventory({ data, query, setQuery, stockFilter, setStockFilter, 
   function clearFilters() { setQuery(''); setCategory(''); setStockFilter(''); }
   async function exportFile() {
     setDownloading(true);
-    try { const q = new URLSearchParams({ q: query, category, status: stockFilter }); await download('/export/inventory?' + q, 'thread-stock-inventory.xlsx'); notify('Inventory workbook downloaded.'); }
+    try { const q = new URLSearchParams({ q: query, category, status: stockFilter }); await download('/export/inventory?' + q, 'jessy-apparel-inventory.xlsx'); notify('Inventory workbook downloaded.'); }
     catch (error) { notify((error as Error).message); }
     finally { setDownloading(false); }
   }
@@ -60,7 +60,7 @@ export function Movements({ data, open, notify }: Shared & Notify) {
   const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 10)));
   async function exportFile() {
     setBusy(true);
-    try { await download('/export/movements', 'thread-stock-movements.xlsx'); notify('Stock history downloaded.'); }
+    try { await download('/export/movements', 'jessy-apparel-movements.xlsx'); notify('Stock history downloaded.'); }
     catch (error) { notify((error as Error).message); }
     finally { setBusy(false); }
   }

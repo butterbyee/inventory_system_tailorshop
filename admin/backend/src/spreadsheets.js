@@ -5,7 +5,7 @@ import { itemSchema, parse } from './validation.js';
 const headers=['SKU','Name','Category','Color','Unit','Quantity','Reorder level','Unit cost','Location','Supplier','Notes'];
 const keys=['sku','name','category','color','unit','quantity','reorderLevel','unitCost','location','supplierName','notes'];
 export function inventoryBook(items,template=false) {
-  const book = new ExcelJS.Workbook(); book.creator='Thread & Stock';
+  const book = new ExcelJS.Workbook(); book.creator='Jessy Apparel';
   const sheet=book.addWorksheet('Inventory',{views:[{state:'frozen',ySplit:1}]});
   sheet.columns=headers.map((header,i)=>({header,key:keys[i],width:[18,32,23,18,14,14,16,16,24,28,44][i]}));
   for(const item of items) sheet.addRow(item);
@@ -19,7 +19,7 @@ export function inventoryBook(items,template=false) {
   if(template) {
     const help=book.addWorksheet('Read me');
     help.columns=[{width:110}];
-    ['Thread & Stock — provisional import template',
+    ['Jessy Apparel — provisional import template',
       'The original shop workbook has not been provided. These columns are provisional.',
       'Replace the example row in Inventory. Keep all column headings. Maximum 1,000 rows.',
       'Categories: Fabrics, Threads, Trims & notions, Tools & equipment, Packaging.',

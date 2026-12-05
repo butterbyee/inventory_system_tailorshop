@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-11-24T12:45:32.117Z",
-  "title": "Design System: Thread & Stock",
+  "title": "Design System: Jessy Apparel",
   "extensions": {
     "colorMeta": {
       "brown": {
@@ -547,7 +547,7 @@
   ],
   "narrative": {
     "northStar": "The Organized Stockroom",
-    "overview": "The administrative workspace is designed for a daylit tailor-shop desk: a brown navigation rail anchors a warm light workspace, white registers hold the records, and amber gives selected navigation details and movement charts their familiar warmth. Fine borders and compact Geist typography keep materials, quantities, units, and job references easy to scan.\n\nThis is a working stockroom, with the visual weight on finding a record and completing an accurate stock action. Repeated panels, aligned columns, quiet status labels, and a protected editing drawer carry the system across inventory, movements, suppliers, reports, and settings. Thread & Stock remains a provisional demo name; there is no received business logo or shipping raster imagery to extend into a brand system.",
+    "overview": "The administrative workspace is designed for a daylit tailor-shop desk: a brown navigation rail anchors a warm light workspace, white registers hold the records, and amber gives selected navigation details and movement charts their familiar warmth. Fine borders and compact Geist typography keep materials, quantities, units, and job references easy to scan.\n\nThis is a working stockroom, with the visual weight on finding a record and completing an accurate stock action. Repeated panels, aligned columns, quiet status labels, and a protected editing drawer carry the system across inventory, movements, suppliers, reports, and settings. The user confirmed Jessy Apparel as the business name; no original business logo or shipping raster imagery has been provided.",
     "keyCharacteristics": [
       "Brown administrative navigation around a warm light work area.",
       "Compact white registers with fine warm borders and right-aligned quantities.",

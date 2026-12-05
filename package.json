@@ -1,5 +1,5 @@
 {
-  "name": "thread-and-stock",
+  "name": "jessy-apparel",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -7,12 +7,12 @@
   "workspaces": ["admin/frontend", "admin/backend"],
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "dev:client": "npm run dev --workspace @thread-and-stock/frontend",
-    "dev:server": "npm run dev --workspace @thread-and-stock/backend",
-    "build": "npm run build --workspace @thread-and-stock/frontend",
-    "start": "npm run start --workspace @thread-and-stock/backend",
-    "test": "npm run test --workspace @thread-and-stock/backend",
-    "test:ui": "npm run test:ui --workspace @thread-and-stock/frontend",
-    "check": "npm run check --workspace @thread-and-stock/frontend"
+    "dev:client": "npm run dev --workspace @jessy-apparel/frontend",
+    "dev:server": "npm run dev --workspace @jessy-apparel/backend",
+    "build": "npm run build --workspace @jessy-apparel/frontend",
+    "start": "npm run start --workspace @jessy-apparel/backend",
+    "test": "npm run test --workspace @jessy-apparel/backend",
+    "test:ui": "npm run test:ui --workspace @jessy-apparel/frontend",
+    "check": "npm run check --workspace @jessy-apparel/frontend"
   }
 }

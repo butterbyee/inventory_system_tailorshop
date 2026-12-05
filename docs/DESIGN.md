@@ -1,5 +1,5 @@
 ---
-name: Thread & Stock
+name: Jessy Apparel
 description: A simple inventory workspace for one tailor-shop administrator.
 colors:
   accent: "#3157c8"
@@ -81,7 +81,7 @@ rounded:
 
 ---
 
-# Thread & Stock design system
+# Jessy Apparel design system
 
 Updated 2026-12-02 for the user's gradient theme request. Use a navy-to-violet navigation rail, blue-to-violet primary buttons, soft blue/lilac page backgrounds, white tables, self-hosted Manrope, and explicit units. Keep the simple single-admin workflow.
 
