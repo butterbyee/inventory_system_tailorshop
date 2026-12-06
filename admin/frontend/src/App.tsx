@@ -116,7 +116,7 @@ export default function App() {
         </>}
       </main>
     </div>
-    {drawer && data && <WorkspaceDrawer key={drawer.kind + '-' + ('item' in drawer ? drawer.item?.id || 'new' : '')} state={drawer} data={data} onClose={() => setDrawer(null)} onSaved={saved} open={setDrawer} />}
+    {drawer && data && <WorkspaceDrawer key={drawer.kind + '-' + ('item' in drawer ? drawer.item?.id || 'new' : '') + '-' + ('copyFrom' in drawer ? drawer.copyFrom?.id || '' : '')} state={drawer} data={data} onClose={() => setDrawer(null)} onSaved={saved} open={setDrawer} />}
     {toast && <div className="toast" role="status"><span>{toast}</span><button className="icon-button" aria-label="Dismiss notification" onClick={() => setToast('')}><X size={16} /></button></div>}
   </div>;
 }

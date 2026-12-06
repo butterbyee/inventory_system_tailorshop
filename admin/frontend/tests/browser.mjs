@@ -103,6 +103,16 @@ try {
   await page.getByRole('button',{name:'Browser test linen',exact:true}).click();await dialog.getByRole('button',{name:'Edit material',exact:true}).click();
   await dialog.getByLabel('Material name',{exact:true}).fill('Browser test linen edited');await dialog.getByRole('button',{name:'Save material'}).click();await saved('Material details updated');
   assert.equal(db.prepare("SELECT cost_cents FROM items WHERE sku='QA-FAB-001'").get().cost_cents,15025);
+  await page.getByRole('button',{name:'Browser test linen edited',exact:true}).click();await dialog.getByRole('button',{name:'Add variant',exact:true}).click();
+  await dialog.getByRole('heading',{name:'Add variant',exact:true}).waitFor();
+  assert.equal(await dialog.getByLabel('SKU / material code').inputValue(),'');assert.equal(await dialog.getByLabel('Opening quantity').inputValue(),'0');
+  assert.equal(await dialog.getByLabel('Material name',{exact:true}).inputValue(),'Browser test linen edited');
+  await dialog.getByLabel('SKU / material code').fill('QA-VARIANT-001');await dialog.getByLabel('Material name',{exact:true}).fill('Browser variant linen');
+  await dialog.getByText('More details (optional)',{exact:true}).click();assert.equal(await dialog.getByLabel('Unit cost').inputValue(),'150.25');
+  await dialog.getByLabel('Color / variant').fill('Moss');await capture('variant-desktop');
+  await dialog.getByRole('button',{name:'Add variant',exact:true}).click();await saved('Material added');
+  const variant=db.prepare("SELECT * FROM items WHERE sku='QA-VARIANT-001'").get();assert.equal(variant.quantity_milli,0);assert.equal(variant.color,'Moss');
+  assert.equal(db.prepare("SELECT quantity_milli FROM items WHERE sku='QA-FAB-001'").get().quantity_milli,8250);
   await navigate('settings');await page.getByLabel('Display name').fill('Inventory admin');await page.getByRole('button',{name:'Save changes'}).click();await saved('Admin name updated');
   await page.locator('.supplier-settings summary').click();await page.getByRole('button',{name:'Add supplier'}).click();await dialog.getByLabel('Supplier name').fill('Browser test supplier');await dialog.getByLabel('Contact person').fill('QA contact');await dialog.getByRole('button',{name:'Add supplier'}).click();await saved('Supplier added');
   checks.push('Optional material fields persist through edits; admin profile and optional suppliers work.');
