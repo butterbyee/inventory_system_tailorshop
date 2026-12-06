@@ -22,9 +22,9 @@ export function Inventory({ data, query, setQuery, stockFilter, setStockFilter, 
   const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 10)));
   function toggleSort(key: typeof sort) { if (sort === key) setDirection(-direction); else { setSort(key); setDirection(1); } }
   function clearFilters() { setQuery(''); setCategory(''); setSupplier(''); setStockFilter(''); }
-  async function exportFile() {
+  async function exportFile(restock=false) {
     setDownloading(true);
-    try { const q = new URLSearchParams({ q: query.trim(), category, supplier, status: stockFilter }); await download('/export/inventory?' + q, 'jessy-apparel-inventory.xlsx'); notify('Inventory workbook downloaded.'); }
+    try { const q = new URLSearchParams({ q: query.trim(), category, supplier, status: stockFilter }); const kind = restock ? 'restock' : 'inventory'; await download('/export/' + kind + '?' + q, 'jessy-apparel-' + kind + '.xlsx'); notify(restock ? 'Restock list downloaded.' : 'Inventory workbook downloaded.'); }
     catch (error) { notify((error as Error).message); }
     finally { setDownloading(false); }
   }
@@ -39,7 +39,7 @@ export function Inventory({ data, query, setQuery, stockFilter, setStockFilter, 
         <div className="search-field"><Search size={17} /><input ref={searchRef} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search name, code, or color…" aria-label="Search materials" />{query ? <button className="icon-button" aria-label="Clear search" onClick={() => setQuery('')}><X size={15} /></button> : <kbd>/</kbd>}</div>
         <select aria-label="Filter category" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>{data.categories.map(c => <option key={c}>{c}</option>)}</select>
         <select aria-label="Filter supplier" value={supplier} onChange={e => setSupplier(e.target.value)}><option value="">All suppliers</option><option value="unassigned">No supplier assigned</option>{data.suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-        <details className="excel-tools"><summary>Excel tools</summary><div className="excel-tools-actions"><button className="button" onClick={() => open({ kind: 'import' })}><Upload size={15} />Import</button><button className="button" onClick={exportFile} disabled={downloading}><ArrowDownToLine size={15} />{downloading ? 'Exporting…' : 'Export'}</button></div></details>
+        <details className="excel-tools"><summary>Excel tools</summary><div className="excel-tools-actions"><button className="button" onClick={() => open({ kind: 'import' })}><Upload size={15} />Import</button><button className="button" onClick={() => exportFile()} disabled={downloading}><ArrowDownToLine size={15} />{downloading ? 'Exporting…' : 'Export'}</button><button className="button" onClick={() => exportFile(true)} disabled={downloading}><ArrowDownToLine size={15} />Restock list</button></div></details>
       </div>
       <div className="table-context"><span><strong>{filtered.length}</strong> {filtered.length === 1 ? 'material' : 'materials'}</span>{(query || category || supplier || stockFilter) && <button className="text-button" onClick={clearFilters}>Clear filters<X size={13} /></button>}</div>
       <div className="table-scroll"><table className="inventory-table"><thead><tr>

@@ -103,6 +103,20 @@ test('invalid Excel rows prevent every row from importing; malformed files fail 
   assert(!db.prepare('SELECT id FROM items WHERE sku=?').get('EXCEL-SHOULD-NOT-SAVE'));
   const invalid=new FormData();invalid.set('file',new Blob(['broken workbook']),'broken.xlsx');const r=await request('/import/preview',{body:invalid});assert.equal(r.status,200);assert(r.data.errors.length>0);
 });
+test('restock exports include exact unit gaps and supplier contacts only for low stock',async()=>{
+  const prefix='RESTOCK-'+crypto.randomUUID().slice(0,8).toUpperCase();
+  for(const item of [newItem({sku:prefix+'-LOW',quantity:0.1,reorderLevel:0.3,supplierId:1}),newItem({sku:prefix+'-AT',quantity:0.3,reorderLevel:0.3}),newItem({sku:prefix+'-OK',quantity:1,reorderLevel:0.3})])assert.equal((await request('/items',{body:item})).status,201);
+  const result=await request('/export/restock?'+new URLSearchParams({q:prefix,supplier:'1'}));assert.equal(result.status,200);
+  const book=new ExcelJS.Workbook();await book.xlsx.load(result.data);const sheet=book.getWorksheet('Restock list');
+  assert.equal(sheet.rowCount,3);const rows=sheet.getRows(2,2);
+  const low=rows.find(row=>row.getCell(1).value===prefix+'-LOW');assert(low);
+  assert.equal(low.getCell(4).value,'meter');assert.equal(low.getCell(7).value,0.2);
+  const supplier=db.prepare('SELECT * FROM suppliers WHERE id=1').get();assert.equal(low.getCell(9).value,supplier.contact);assert.equal(low.getCell(10).value,supplier.phone);
+  assert.equal(rows.find(row=>row.getCell(1).value===prefix+'-AT').getCell(7).value,0);
+  assert.match(result.response.headers.get('content-disposition'),/jessy-apparel-restock.xlsx/);
+  assert.equal((await request('/export/restock',{cookie:null})).status,401);
+});
+
 test('movement date exports include full Philippine days and reject invalid ranges',async()=>{
   const {data:{id}}=await request('/items',{body:newItem()});
   const dates=['2026-12-05T15:59:59.999Z','2026-12-05T16:00:00.000Z','2026-12-06T15:59:59.999Z','2026-12-06T16:00:00.000Z'];

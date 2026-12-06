@@ -93,6 +93,9 @@ try {
   await dialog.getByLabel('Choose Excel workbook').setInputFiles({name:'import.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(await book.xlsx.writeBuffer())});await dialog.getByRole('button',{name:'Preview workbook'}).click();await dialog.getByRole('heading',{name:'1 valid material',exact:true}).waitFor();
   await dialog.getByRole('button',{name:'Import 1 materials'}).click();await saved('1 materials imported');
   const [inventoryDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export',exact:true}).click()]);assert.match(inventoryDownload.suggestedFilename(),/inventory.xlsx/);
+  await page.getByRole('button',{name:'Clear search'}).click();
+  const [restockDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Restock list',exact:true}).click()]);assert.equal(restockDownload.suggestedFilename(),'jessy-apparel-restock.xlsx');
+  const restockBook=new ExcelJS.Workbook();await restockBook.xlsx.readFile(await restockDownload.path());assert(restockBook.getWorksheet('Restock list').rowCount>1);
   await navigate('movements');
   await page.locator('.history-filter-options summary').click();
   await page.getByLabel('From date').fill('2100-01-01');await page.getByLabel('To date').fill('2000-01-01');

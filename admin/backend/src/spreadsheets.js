@@ -33,6 +33,27 @@ export function inventoryBook(items,template=false) {
   }
   return book;
 }
+export function restockBook(items,suppliers) {
+  const book=new ExcelJS.Workbook();book.creator='Jessy Apparel';
+  const sheet=book.addWorksheet('Restock list',{views:[{state:'frozen',ySplit:1}]});
+  sheet.columns=[['SKU','sku',18],['Material','name',32],['Color','color',18],['Unit','unit',14],['On hand','quantity',14],['Low stock level','reorderLevel',18],['Gap to low stock level','gap',24],['Supplier','supplierName',28],['Contact','contact',24],['Phone','phone',22],['Email','email',32],['Location','location',24]].map(([header,key,width])=>({header,key,width}));
+  const contacts=new Map(suppliers.map(supplier=>[supplier.id,supplier]));
+  for(const item of items) {
+    const supplier=contacts.get(item.supplierId);
+    sheet.addRow({...item,gap:Math.max(0,Math.round(item.reorderLevel*1000)-Math.round(item.quantity*1000))/1000,contact:supplier?.contact||'',phone:supplier?.phone||'',email:supplier?.email||''});
+  }
+  sheet.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};
+  sheet.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF3157C8'}};
+  sheet.getRow(1).height=28;sheet.autoFilter={from:'A1',to:'L1'};
+  for(const key of ['quantity','reorderLevel','gap'])sheet.getColumn(key).numFmt='#,##0.###';
+  const help=book.addWorksheet('Read me');help.getColumn(1).width=110;
+  help.addRow(['Jessy Apparel — restock list']);
+  help.addRow(['Includes low or empty stock matching the current inventory filters.']);
+  help.addRow(['Gap is the amount below the low stock level, not an order quantity. A zero gap means the material is at its low stock level.']);
+  help.addRow(['Choose order quantities based on upcoming jobs. Keep each material in its own stock unit; do not add different units together.']);
+  return book;
+}
+
 export function movementBook(rows) {
   const book=new ExcelJS.Workbook(); const sheet=book.addWorksheet('Stock movements');
   sheet.columns=[['Date','createdAt',25],['SKU','sku',18],['Material','itemName',30],['Type','type',14],['Change','delta',14],['Unit','unit',14],['Before','before',14],['After','after',14],['Reference','reference',22],['Reason','reason',42],['Recorded by','userName',24]].map(([header,key,width])=>({header,key,width}));

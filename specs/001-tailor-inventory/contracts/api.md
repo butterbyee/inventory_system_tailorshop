@@ -15,6 +15,7 @@ All endpoints start /api. JSON errors return {error}. Authenticated routes requi
 | PATCH | /suppliers/:id | edit supplier; administrator |
 | PATCH | /profile | update own display name |
 | GET | /export/inventory | XLSX, trimmed q/category/status/supplier filters; supplier=unassigned includes materials without a supplier |
+| GET | /export/restock | XLSX low/empty stock matching inventory filters, exact gap to low stock level, separate units and supplier contact details |
 | GET | /export/movements | XLSX ledger; q/type/from/to filters match Stock history; ISO dates include complete Philippine calendar days; invalid/reversed ranges return 400 |
 | GET | /import/template | XLSX example and instructions |
 | POST | /import/preview | multipart file, row-level preview; administrator |
