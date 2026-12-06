@@ -150,6 +150,12 @@ try {
   await page.getByLabel('Email address').fill('admin@threadstock.local');await page.getByLabel('Password',{exact:true}).fill('Admin123!');await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('heading',{name:'Inventory',exact:true}).waitFor();
   assert.equal((await context.request.post(base+'/api/users',{data:{name:'Extra admin',email:'extra@example.com',password:'Password123!',role:'admin'}})).status(),404);
   checks.push('Staff credentials fail; admin can sign back in; account creation endpoint is unavailable.');
+  await page.setViewportSize({width:1440,height:1000});await navigate('inventory');await page.locator('.excel-tools summary').click();
+  db.prepare('DELETE FROM sessions').run();
+  await page.getByRole('button',{name:'Export',exact:true}).click();await page.getByRole('heading',{name:'Admin sign in'}).waitFor();
+  await page.getByRole('status').filter({hasText:'Your session has ended'}).waitFor();
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('heading',{name:'Inventory',exact:true}).waitFor();
+  checks.push('Expired Excel downloads return to sign-in with a clear recovery message.');
   assert.deepEqual(errors,[]);checks.push('No browser JavaScript errors.');
   writeFileSync(join(reviewDirectory,'browser-results.json'),JSON.stringify({checks,errors},null,2));
   console.log(checks.map(s=>'PASS '+s).join('\n'));

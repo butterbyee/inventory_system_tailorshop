@@ -15,7 +15,7 @@ const pageFromHash = (): Page => {
   return route === 'movements' || route === 'settings' ? route : 'inventory';
 };
 
-function Login({ onLogin }: { onLogin: (user: User) => void }) {
+function Login({ onLogin, notice }: { onLogin: (user: User) => void; notice: string }) {
   const [email, setEmail] = useState('admin@threadstock.local'), [password, setPassword] = useState('Admin123!');
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [show, setShow] = useState(false);
   async function submit(e: FormEvent) {
@@ -28,6 +28,7 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
   }
   return <main className="admin-login"><div className="admin-login-content">
     <Brand small /><h1>Admin sign in</h1><p className="login-description">Manage your materials and keep track of stock.</p>
+    {notice && <p className="login-description" role="status">{notice}</p>}
     <form onSubmit={submit}>
       <ErrorMessage message={error} />
       <label>Email address<input type="email" name="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required maxLength={200} /></label>
@@ -40,13 +41,14 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null), [authLoading, setAuthLoading] = useState(true);
+  const [sessionNotice, setSessionNotice] = useState('');
   const [data, setData] = useState<Workspace | null>(null), [loadError, setLoadError] = useState(''), [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState<Page>(pageFromHash), [drawer, setDrawer] = useState<DrawerState>(null);
   const [mobile, setMobile] = useState(false), [toast, setToast] = useState(''), [query, setQuery] = useState(''), [stockFilter, setStockFilter] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     api<{ user: User }>('/auth/me').then(r => setUser(r.user)).catch(() => {}).finally(() => setAuthLoading(false));
-    const expired = () => { setUser(null); setData(null); setDrawer(null); setMobile(false); };
+    const expired = () => { setSessionNotice('Your session has ended. Sign in to continue.'); setUser(null); setData(null); setDrawer(null); setMobile(false); setToast(''); };
     window.addEventListener('session-expired', expired);
     return () => window.removeEventListener('session-expired', expired);
   }, []);
@@ -76,11 +78,11 @@ export default function App() {
   async function logout() {
     try {
       await api('/auth/logout', { method: 'POST' });
-      setUser(null); setData(null); setDrawer(null); setMobile(false); setQuery(''); setStockFilter(''); navigate('inventory');
+      setUser(null); setData(null); setDrawer(null); setMobile(false); setQuery(''); setStockFilter(''); setSessionNotice(''); navigate('inventory');
     } catch (error) { setToast((error as Error).message); }
   }
   if (authLoading) return <Busy label="Opening inventory…" />;
-  if (!user) return <Login onLogin={u => { setUser(u); setData(null); }} />;
+  if (!user) return <Login notice={sessionNotice} onLogin={u => { setSessionNotice(''); setToast(''); setUser(u); setData(null); }} />;
   return <div className="app-shell">
     {mobile && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMobile(false)} />}
     <aside className={'sidebar ' + (mobile ? 'is-open' : '')}>

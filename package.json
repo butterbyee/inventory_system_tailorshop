@@ -12,6 +12,7 @@
     "build": "npm run build --workspace @jessy-apparel/frontend",
     "start": "npm run start --workspace @jessy-apparel/backend",
     "test": "npm run test --workspace @jessy-apparel/backend",
+    "test:client": "npm run test:unit --workspace @jessy-apparel/frontend",
     "test:ui": "npm run test:ui --workspace @jessy-apparel/frontend",
     "check": "npm run check --workspace @jessy-apparel/frontend"
   }
