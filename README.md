@@ -98,16 +98,26 @@ Stock receipts, issues, opening balances and count reconciliations are recorded 
 
 ## What works
 
-- Inventory is the starting screen: search, category filter, low/out-of-stock filters, sorting, and pagination.
+- Inventory is the starting screen: trimmed search, category/supplier filters (including unassigned suppliers), low/out-of-stock filters, sorting, and pagination.
 - Add or edit a material. Color, cost, location, supplier, and notes are optional details.
 - Stock in and stock out need only a material and quantity. References and notes are optional.
 - Correct a physical count from the material details, with a required correction reason.
 - Stock history records changes and before/after balances; export the complete ledger to Excel.
 - Excel tools on Inventory provide the import template, preview, atomic confirmation, and filtered export.
 - Settings holds the admin display name and optional supplier management.
+- Material details link to complete, bookmarked stock history. History filters by material, change type, text, and Philippine calendar dates; its Excel export uses the same filters.
+- Excel tools can export a restock list with separate units, exact gaps below low-stock levels, and supplier contact details. A gap is not an order quantity.
+- Add variant copies a material's descriptive details into a new draft with a blank code and zero stock. The original balance and history stay with the original material.
+- Refresh reloads saved data while keeping current filters. Stale material edits are rejected, dirty forms ask before closing, and expired downloads return to sign-in.
 - Responsive desktop/mobile layouts, keyboard focus, dialog containment, and loading/error/empty states.
 
 The separate overview dashboard, chart, valuation report, supplier page, and team management screens were removed to keep daily inventory work simple. Costs still appear in material details and exported inventory.
+
+## Backups
+
+Open **Settings > Backups > Download backup** to save a complete SQLite snapshot while the app is running. It includes inventory, the ledger, suppliers, and administrator/session data. Keep the file private and store a copy on another drive. Online snapshots include committed changes from the WAL; the downloaded file is self-contained. Temporary snapshot files are removed after the download is prepared.
+
+To restore the default local database, stop the app first. Preserve the current `admin/backend/data` folder by renaming it, create a new `admin/backend/data` folder, and copy the downloaded snapshot into it as `inventory.sqlite`. Start the app and sign in with the administrator credentials saved in that snapshot. Keep the preserved folder until you have checked the restored records. For a custom `DATABASE_PATH`, use that configured location instead. Excel imports add materials; they do not restore database backups.
 
 ## Original Excel reference — pending
 
@@ -155,6 +165,7 @@ The application source is self-contained. GitHub Spec Kit development references
 ```powershell
 npm.cmd run check
 npm.cmd test
+npm.cmd run test:client
 npm.cmd run build
 npm.cmd run test:ui
 ```

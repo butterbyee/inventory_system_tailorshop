@@ -97,6 +97,15 @@ export function Movements({ data, open, notify }: Shared & Notify) {
 
 export function WorkspaceSettings({ data, open, refresh, notify }: Shared & Notify & { refresh: () => Promise<void> }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [backingUp, setBackingUp] = useState(false), [backupError, setBackupError] = useState('');
+  async function backup() {
+    setBackingUp(true); setBackupError('');
+    try {
+      const day = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+      await download('/backup', 'jessy-apparel-backup-' + day + '.sqlite'); notify('Database backup downloaded.');
+    } catch (error) { setBackupError((error as Error).message); }
+    finally { setBackingUp(false); }
+  }
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setError(''); setBusy(true);
     const form = new FormData(e.currentTarget);
@@ -111,6 +120,7 @@ export function WorkspaceSettings({ data, open, refresh, notify }: Shared & Noti
     <details className="panel supplier-settings"><summary>Suppliers <span className="muted">Optional · {data.suppliers.length} saved</span></summary><div className="panel-heading"><p>Track where a material comes from when needed.</p><button className="button" onClick={() => open({ kind: 'supplier' })}><Plus size={15} />Add supplier</button></div>
       <ul className="supplier-list">{data.suppliers.map(s => <li key={s.id}><span><strong>{s.name}</strong><small>{[s.contact, s.phone, s.email].filter(Boolean).join(' · ') || 'No contact details'}</small></span><button className="icon-button" aria-label={'Edit ' + s.name} onClick={() => open({ kind: 'supplier', supplier: s })}><Pencil size={16} /></button></li>)}</ul>
     </details>
+    <details className="panel backup-settings"><summary>Backups <span className="muted">Keep a local copy</span></summary><div className="backup-content"><p>Download a complete copy of your inventory, stock history, suppliers, and administrator account.</p><p>The file includes sign-in data. Keep it private and store a copy outside this computer.</p><ErrorMessage message={backupError} /><button className="button" onClick={backup} disabled={backingUp}><ArrowDownToLine size={16} />{backingUp ? 'Preparing backup…' : 'Download backup'}</button></div></details>
     <p className="settings-storage">Saved on this computer · Philippine peso (PHP) · Philippine time</p>
   </div>;
 }

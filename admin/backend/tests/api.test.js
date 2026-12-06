@@ -1,11 +1,12 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ExcelJS from 'exceljs';
 import { createApp } from '../src/app.js';
-import { createDatabase, getMovements, hashPassword } from '../src/db.js';
+import { createDatabase, getItems, getMovements, hashPassword } from '../src/db.js';
+import { databaseBackup } from '../src/backup.js';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 
@@ -103,6 +104,39 @@ test('invalid Excel rows prevent every row from importing; malformed files fail 
   assert(!db.prepare('SELECT id FROM items WHERE sku=?').get('EXCEL-SHOULD-NOT-SAVE'));
   const invalid=new FormData();invalid.set('file',new Blob(['broken workbook']),'broken.xlsx');const r=await request('/import/preview',{body:invalid});assert.equal(r.status,200);assert(r.data.errors.length>0);
 });
+test('database downloads require a session and contain a complete readable snapshot',async()=>{
+  assert.equal((await request('/backup',{cookie:null})).status,401);
+  const result=await request('/backup');assert.equal(result.status,200);
+  assert.equal(result.response.headers.get('cache-control'),'no-store');
+  assert.match(result.response.headers.get('content-disposition'),/jessy-apparel-backup-\d{4}-\d{2}-\d{2}\.sqlite/);
+  assert.equal(result.data.subarray(0,16).toString(),'SQLite format 3\0');
+  const directory=mkdtempSync(join(tmpdir(),'jessy-backup-test-')),path=join(directory,'snapshot.sqlite');
+  let snapshot;
+  try {
+    writeFileSync(path,result.data);snapshot=new DatabaseSync(path,{readOnly:true});
+    assert.equal(snapshot.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+    assert.deepEqual(getItems(snapshot),getItems(db));assert.deepEqual(getMovements(snapshot),getMovements(db));
+    assert.equal(snapshot.prepare('SELECT COUNT(*) AS n FROM suppliers').get().n,db.prepare('SELECT COUNT(*) AS n FROM suppliers').get().n);
+    assert.equal(snapshot.prepare('SELECT email FROM users WHERE active=1').get().email,'admin@threadstock.local');
+  } finally {snapshot?.close();for(const suffix of ['', '-wal', '-shm'])rmSync(path+suffix,{force:true});rmdirSync(directory);}
+});
+
+test('online backups preserve live WAL changes and clean temporary files on failure',async()=>{
+  const directory=mkdtempSync(join(tmpdir(),'jessy-wal-test-')),path=join(directory,'live.sqlite'),copy=join(directory,'copy.sqlite');
+  let source,snapshot;
+  try {
+    source=createDatabase(path);source.prepare('UPDATE items SET notes=? WHERE id=1').run('Committed WAL note');
+    writeFileSync(copy,await databaseBackup(source,directory));snapshot=new DatabaseSync(copy,{readOnly:true});
+    assert.equal(snapshot.prepare('SELECT notes FROM items WHERE id=1').get().notes,'Committed WAL note');
+    assert.deepEqual(snapshot.prepare('PRAGMA foreign_key_check').all(),[]);snapshot.close();snapshot=null;
+    source.close();await assert.rejects(databaseBackup(source,directory));source=null;
+    assert(!readdirSync(directory).some(name=>name.startsWith('jessy-apparel-backup-')));
+  } finally {
+    snapshot?.close();source?.close();
+    for(const file of [path,copy])for(const suffix of ['', '-wal', '-shm'])rmSync(file+suffix,{force:true});rmdirSync(directory);
+  }
+});
+
 test('material history exports isolate a material even when names are identical',async()=>{
   const first=newItem({name:'Identical cotton'}),second=newItem({name:'Identical cotton'});
   const {data:{id}}=await request('/items',{body:first});await request('/items',{body:second});

@@ -11,6 +11,7 @@ import { createDatabase, defaultDatabasePath, getItems, getMovements, publicUser
 import { itemSchema, supplierSchema, movementSchema, parse, fail, text } from './validation.js';
 import { inventoryBook, restockBook, movementBook, previewImport, insertItem, commitImport } from './spreadsheets.js';
 import { filterInventory, filterMovements, movementFiltersSchema } from './filters.js';
+import { databaseBackup } from './backup.js';
 
 const tokenHash=value=>createHash('sha256').update(value).digest('hex');
 const nextUpdatedAt=previous=>new Date(Math.max(Date.now(),Date.parse(previous)+1)).toISOString();
@@ -65,6 +66,11 @@ export function createApp({databasePath=process.env.DATABASE_PATH || defaultData
     suppliers:db.prepare('SELECT * FROM suppliers ORDER BY name').all(),
     categories,units,
   }));
+  app.get('/api/backup',async(req,res)=> {
+    const snapshot=await databaseBackup(db);
+    const day=new Date(Date.now()+8*3600*1000).toISOString().slice(0,10);
+    res.type('application/octet-stream').attachment(`jessy-apparel-backup-${day}.sqlite`).send(snapshot);
+  });
   function checkSupplier(id) { if(id&&!db.prepare('SELECT id FROM suppliers WHERE id=?').get(id)) fail(400,'Choose an existing supplier.'); }
   app.post('/api/items',(req,res)=> {
     const item=parse(itemSchema,req.body);checkSupplier(item.supplierId);

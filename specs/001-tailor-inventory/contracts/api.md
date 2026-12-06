@@ -8,6 +8,7 @@ All endpoints start /api. JSON errors return {error}. Authenticated routes requi
 | GET | /auth/me | current user or 401 |
 | POST | /auth/logout | revoke session |
 | GET | /workspace | items, movements, suppliers, categories, units, current administrator; no user roster or roles |
+| GET | /backup | authenticated no-store SQLite snapshot, including account/session data; online backup includes committed WAL data; temporary files are cleaned on success/failure |
 | POST | /items | validated material and opening balance; administrator |
 | PATCH | /items/:id | metadata only; administrator; optional expectedUpdatedAt rejects stale edits with 409 (always sent by the UI) |
 | POST | /movements | itemId, type, quantity, expectedQuantity, reference, reason; administrator |

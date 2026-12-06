@@ -51,3 +51,16 @@
 - [x] Update API, browser workflows, setup instructions, and current contracts.
 
 The role/account, dashboard, and reports portions of the earlier completed tasks describe the previous version and are superseded by this scope.
+
+## Daily workflow and data protection - 2026-12-06
+
+- [x] Detect stale material edits without changing stored stock quantities.
+- [x] Filter inventory and matching Excel exports by supplier, including unassigned materials.
+- [x] Filter history and exports by full Philippine calendar days and reject reversed ranges.
+- [x] Export restock lists with exact gaps, separate units, and supplier contacts.
+- [x] Link material details to complete history with persistent material filters.
+- [x] Refresh saved data in place and keep expanded controls usable at 320px.
+- [x] Recover expired downloads and explain local server connection failures.
+- [x] Guard unsaved forms on panel close and page exit.
+- [x] Create material variant drafts with a new code and zero opening stock.
+- [x] Download private online SQLite backups and document safe manual restoration.

@@ -554,6 +554,20 @@ a {
   max-width: 540px
 }
 
+.backup-content {
+  display: grid;
+  gap: 16px;
+  padding: 0 28px 24px
+}
+
+.backup-content p {
+  max-width: 65ch;
+  color: var(--muted);
+  line-height: 1.65
+}
+
+.backup-content .button { justify-self: start }
+
 @media (max-width: 600px) {
   .history-filters { grid-template-columns: minmax(0, 1fr) }
 }
@@ -1420,14 +1434,14 @@ input::placeholder,textarea::placeholder {
   margin-top: 24px
 }
 
-.supplier-settings>summary {
+.supplier-settings>summary,.backup-settings>summary {
   padding: 24px 28px;
   font-size: var(--text-section);
   font-weight: 650;
   cursor: pointer
 }
 
-.supplier-settings>summary span {
+.supplier-settings>summary span,.backup-settings>summary span {
   font-size: var(--text-small);
   font-weight: 400;
   margin-left: 8px
@@ -1807,7 +1821,7 @@ select {
     grid-template-columns: 1fr
   }
 
-  .supplier-settings>summary {
+  .supplier-settings>summary,.backup-settings>summary {
     padding: 24px
   }
 

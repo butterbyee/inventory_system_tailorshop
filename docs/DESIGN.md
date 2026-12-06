@@ -126,3 +126,9 @@ Secondary text on colored surfaces uses pale blue; text on light surfaces uses d
 ## Typography refinement - 2026-12-03
 
 The user requested a more comfortable design with improved font style and size. Manrope replaces Geist across the interface. Load only the Latin and Latin Extended variable-font files locally, with font-display: swap; the extended subset includes the peso symbol. Use generous line height, clear heading/body/metadata differences, wider form drawers, and consistent control spacing. Keep ordinary panels flat with a fine border and a 16px radius. Gradients remain on navigation and primary actions, with quieter workspace backgrounds. Preserve the simple admin workflow and mobile stock visibility.
+
+## Workflow improvements - 2026-12-06
+
+Keep the current shell and three routes. Inventory adds a supplier filter and a restock workbook inside Excel tools. Stock history adds a material selector and an optional date-filter disclosure; filter dates use Philippine calendar days, and exports follow the visible filters. Filters and Excel actions wrap into readable rows on mobile. A top-bar refresh control reloads saved data without clearing filters and is disabled while an editing panel is open.
+
+Material details link to the full ledger and offer Add variant. A variant copies descriptive fields, leaves the material code blank, and starts stock at zero. Protect dirty editing panels on close and page exit; successful saves close normally. Stale material edits explain how to reload current data. Expired downloads return to sign-in with a recovery message. Settings adds a collapsed Backups section that explains the snapshot includes sign-in data and should be stored privately.

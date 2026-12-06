@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import ExcelJS from 'exceljs';
+import { DatabaseSync } from 'node:sqlite';
 
 const {app,db}=createApp({databasePath:':memory:'});
 const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
@@ -116,6 +117,13 @@ try {
   await navigate('settings');await page.getByLabel('Display name').fill('Inventory admin');await page.getByRole('button',{name:'Save changes'}).click();await saved('Admin name updated');
   await page.locator('.supplier-settings summary').click();await page.getByRole('button',{name:'Add supplier'}).click();await dialog.getByLabel('Supplier name').fill('Browser test supplier');await dialog.getByLabel('Contact person').fill('QA contact');await dialog.getByRole('button',{name:'Add supplier'}).click();await saved('Supplier added');
   checks.push('Optional material fields persist through edits; admin profile and optional suppliers work.');
+  await page.locator('.backup-settings summary').click();
+  const [backupDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download backup',exact:true}).click()]);
+  assert.match(backupDownload.suggestedFilename(),/^jessy-apparel-backup-\d{4}-\d{2}-\d{2}\.sqlite$/);
+  const backupDb=new DatabaseSync(await backupDownload.path(),{readOnly:true});
+  try {assert.equal(backupDb.prepare('PRAGMA integrity_check').get().integrity_check,'ok');assert.equal(backupDb.prepare('SELECT COUNT(*) AS n FROM items').get().n,db.prepare('SELECT COUNT(*) AS n FROM items').get().n);}
+  finally {backupDb.close();}
+  checks.push('Authenticated database backup downloads open as valid SQLite snapshots.');
   await navigate('inventory');await page.locator('.excel-tools summary').click();await page.getByRole('button',{name:'Import',exact:true}).click();
   const [templateDownload]=await Promise.all([page.waitForEvent('download'),dialog.getByRole('button',{name:'Download Excel template'}).click()]);await templateDownload.saveAs(join(resultsDirectory,'import-template.xlsx'));
   const book=new ExcelJS.Workbook();await book.xlsx.readFile(join(resultsDirectory,'import-template.xlsx'));book.getWorksheet('Inventory').getCell('A2').value='QA-IMPORT-001';book.getWorksheet('Inventory').getCell('B2').value='Browser imported cotton';
@@ -147,6 +155,7 @@ try {
     await navigate(route);await capture(route+'-mobile');
     if(route==='inventory') { await page.locator('.excel-tools summary').click();await capture('inventory-tools-mobile'); }
     if(route==='movements') { await page.locator('.history-filter-options summary').click();await page.getByLabel('From date').fill('2000-01-01');await capture('history-filters-mobile'); }
+    if(route==='settings') { await page.locator('.backup-settings summary').click();await capture('backup-mobile'); }
     if(route==='inventory')assert(await page.locator('.quantity-cell').first().evaluate(el=>el.getBoundingClientRect().right<=innerWidth),'Mobile stock balance must be visible without scrolling');
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' mobile page overflows');
   }

@@ -26,6 +26,10 @@ Confirmed business: tailoring. Inferred starting data: fabrics measured in meter
 
 Run the application on localhost; do not deploy the website. The user authorized publishing the source to a public GitHub repository on 2026-11-25, superseding the earlier no-push constraint. Exclude local databases, credentials, dependencies, downloaded references, and temporary artifacts from Git. Follow GitHub Spec Kit. Persist real changes in a local database. Use clearly labeled synthetic data. The Excel file was mentioned but has not been provided or found in the workspace; exact sheet/column mapping remains open. Provide a documented import template and preview in the interim. Do not claim the provisional fields reproduce the unseen workbook.
 
+## Workflow Improvements
+
+Updated 2026-12-06: support supplier filters, per-material history links, Philippine-date history filtering, matching Excel exports, restock lists, explicit workspace refresh, stale-edit detection, unsaved-form protection, and variant drafts with zero opening stock. Settings can download a private SQLite backup, including account data. Keep these improvements within the existing single-administrator workflow and three routes.
+
 ## Brand Commitments
 
 Preserve the established administrative shell and compact tabular workflow. Updated 2026-12-02: the user requested a new gradient color theme. Use blue-to-violet gradients for the sidebar and primary actions, soft cool gradient backgrounds, and white table/form surfaces. Updated 2026-12-03: improve reading comfort with self-hosted Manrope, larger type, a clear size hierarchy, and more consistent spacing. Continue using the impeccable quality floor. Updated 2026-12-05: the user confirmed the business name as Jessy Apparel. Use this name across the application and supporting materials.
