@@ -16,7 +16,7 @@ function ItemForm({item,data,onClose,onSaved}:Props&{item?:Item}) {
   async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();setBusy(true);setError('');
     const fields=Object.fromEntries(new FormData(e.currentTarget));
-    const body={...fields,unit,reorderLevel:Number(fields.reorderLevel),unitCost:Number(fields.unitCost),supplierId:fields.supplierId?Number(fields.supplierId):null,...(!item?{quantity:Number(fields.quantity)}:{})};
+    const body={...fields,unit,reorderLevel:Number(fields.reorderLevel),unitCost:Number(fields.unitCost),supplierId:fields.supplierId?Number(fields.supplierId):null,...(!item?{quantity:Number(fields.quantity)}:{expectedUpdatedAt:item.updatedAt})};
     try {await api(item?'/items/'+item.id:'/items',{method:item?'PATCH':'POST',body:JSON.stringify(body)});await onSaved(item?'Material details updated.':'Material added to your inventory.');}
     catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }

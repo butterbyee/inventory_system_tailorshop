@@ -9,7 +9,7 @@ All endpoints start /api. JSON errors return {error}. Authenticated routes requi
 | POST | /auth/logout | revoke session |
 | GET | /workspace | items, movements, suppliers, categories, units, current administrator; no user roster or roles |
 | POST | /items | validated material and opening balance; administrator |
-| PATCH | /items/:id | metadata only; administrator |
+| PATCH | /items/:id | metadata only; administrator; optional expectedUpdatedAt rejects stale edits with 409 (always sent by the UI) |
 | POST | /movements | itemId, type, quantity, expectedQuantity, reference, reason; administrator |
 | POST | /suppliers | create validated supplier; administrator |
 | PATCH | /suppliers/:id | edit supplier; administrator |

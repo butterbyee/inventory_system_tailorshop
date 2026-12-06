@@ -103,6 +103,20 @@ test('invalid Excel rows prevent every row from importing; malformed files fail 
   assert(!db.prepare('SELECT id FROM items WHERE sku=?').get('EXCEL-SHOULD-NOT-SAVE'));
   const invalid=new FormData();invalid.set('file',new Blob(['broken workbook']),'broken.xlsx');const r=await request('/import/preview',{body:invalid});assert.equal(r.status,200);assert(r.data.errors.length>0);
 });
+test('stale material edits cannot overwrite newer details or stock changes',async()=>{
+  const item=newItem(),created=await request('/items',{body:item}),id=created.data.id;
+  const {quantity,...metadata}=item;
+  const version=()=>db.prepare('SELECT updated_at FROM items WHERE id=?').get(id).updated_at;
+  const original=version();
+  assert.equal((await request(`/items/${id}`,{method:'PATCH',body:{...metadata,name:'Newer details',expectedUpdatedAt:original}})).status,200);
+  const edited=version();assert.notEqual(edited,original);
+  assert.equal((await request(`/items/${id}`,{method:'PATCH',body:{...metadata,name:'Stale details',expectedUpdatedAt:original}})).status,409);
+  assert.equal(db.prepare('SELECT name FROM items WHERE id=?').get(id).name,'Newer details');
+  assert.equal((await request('/movements',{body:{itemId:id,type:'receive',quantity:1,reason:'Concurrent receipt'}})).status,201);
+  assert.equal((await request(`/items/${id}`,{method:'PATCH',body:{...metadata,expectedUpdatedAt:edited}})).status,409);
+  assert.equal((await request(`/items/${id}`,{method:'PATCH',body:{...metadata,expectedUpdatedAt:'invalid'}})).status,400);
+});
+
 test('SQLite data survives closing and reopening without reseeding',()=>{
   const directory=mkdtempSync(join(tmpdir(),'threadstock-test-')),path=join(directory,'inventory.sqlite');
   let disk=createDatabase(path);const initial=disk.prepare('SELECT COUNT(*) AS n FROM items').get().n;

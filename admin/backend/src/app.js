@@ -12,6 +12,7 @@ import { itemSchema, supplierSchema, movementSchema, parse, fail, text } from '.
 import { inventoryBook, movementBook, previewImport, insertItem, commitImport } from './spreadsheets.js';
 
 const tokenHash=value=>createHash('sha256').update(value).digest('hex');
+const nextUpdatedAt=previous=>new Date(Math.max(Date.now(),Date.parse(previous)+1)).toISOString();
 const cookieOptions={httpOnly:true,sameSite:'strict',secure:false,path:'/'};
 const frontendDist=fileURLToPath(new URL('../../frontend/dist/',import.meta.url));
 export function createApp({databasePath=process.env.DATABASE_PATH || defaultDatabasePath}={}) {
@@ -72,11 +73,15 @@ export function createApp({databasePath=process.env.DATABASE_PATH || defaultData
   app.patch('/api/items/:id',(req,res)=> {
     const current=db.prepare('SELECT * FROM items WHERE id=? AND archived=0').get(req.params.id);
     if(!current) fail(404,'Material not found.');
+    if(req.body.expectedUpdatedAt!==undefined) {
+      const expected=parse(z.iso.datetime(),req.body.expectedUpdatedAt);
+      if(expected!==current.updated_at) fail(409,'This material changed after you opened it. Close this panel, refresh the inventory, and edit it again.');
+    }
     if(Object.hasOwn(req.body,'quantity')) fail(400,'Use Receive, Issue, or Reconcile to change stock quantities.');
     const item=parse(itemSchema,{...req.body,quantity:current.quantity_milli/1000});
     if(item.unit!==current.unit) fail(400,'A material’s unit cannot change after its opening balance. Create a separate material for a different unit.');
     checkSupplier(item.supplierId);
-    db.prepare('UPDATE items SET sku=?,name=?,category=?,color=?,unit=?,reorder_milli=?,cost_cents=?,location=?,supplier_id=?,notes=?,updated_at=? WHERE id=?').run(item.sku,item.name,item.category,item.color,item.unit,Math.round(item.reorderLevel*1000),Math.round(item.unitCost*100),item.location,item.supplierId,item.notes,new Date().toISOString(),current.id);
+    db.prepare('UPDATE items SET sku=?,name=?,category=?,color=?,unit=?,reorder_milli=?,cost_cents=?,location=?,supplier_id=?,notes=?,updated_at=? WHERE id=?').run(item.sku,item.name,item.category,item.color,item.unit,Math.round(item.reorderLevel*1000),Math.round(item.unitCost*100),item.location,item.supplierId,item.notes,nextUpdatedAt(current.updated_at),current.id);
     res.json({ok:true});
   });
   app.post('/api/movements',(req,res)=> {
@@ -94,7 +99,7 @@ export function createApp({databasePath=process.env.DATABASE_PATH || defaultData
       if(after<0) fail(409,`Not enough stock. Only ${item.quantity_milli/1000} ${item.unit} available.`);
       if(after>1_000_000_000) fail(400,'The resulting balance exceeds the supported quantity.');
       const now=new Date().toISOString();
-      db.prepare('UPDATE items SET quantity_milli=?,updated_at=? WHERE id=?').run(after,now,item.id);
+      db.prepare('UPDATE items SET quantity_milli=?,updated_at=? WHERE id=?').run(after,nextUpdatedAt(item.updated_at),item.id);
       db.prepare('INSERT INTO movements(item_id,type,delta_milli,before_milli,after_milli,reference,reason,user_id,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(item.id,m.type,delta,item.quantity_milli,after,m.reference,m.reason,req.user.id,now);
     });
     res.status(201).json({ok:true});
