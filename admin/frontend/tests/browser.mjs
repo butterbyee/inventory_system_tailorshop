@@ -93,7 +93,18 @@ try {
   await dialog.getByLabel('Choose Excel workbook').setInputFiles({name:'import.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(await book.xlsx.writeBuffer())});await dialog.getByRole('button',{name:'Preview workbook'}).click();await dialog.getByRole('heading',{name:'1 valid material',exact:true}).waitFor();
   await dialog.getByRole('button',{name:'Import 1 materials'}).click();await saved('1 materials imported');
   const [inventoryDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export',exact:true}).click()]);assert.match(inventoryDownload.suggestedFilename(),/inventory.xlsx/);
-  await navigate('movements');const [historyDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export history'}).click()]);assert.match(historyDownload.suggestedFilename(),/movements.xlsx/);
+  await navigate('movements');
+  await page.locator('.history-filter-options summary').click();
+  await page.getByLabel('From date').fill('2100-01-01');await page.getByLabel('To date').fill('2000-01-01');
+  await page.getByRole('alert').filter({hasText:'Choose an end date'}).waitFor();assert(await page.getByRole('button',{name:'Export history'}).isDisabled());
+  await page.locator('.table-context').getByRole('button',{name:'Clear filters'}).click();
+  await page.getByRole('textbox',{name:'Search movements'}).fill('  QA-FAB-001  ');
+  await page.getByRole('combobox',{name:'Movement type'}).selectOption('issue');
+  await page.getByLabel('From date').fill('2000-01-01');await page.getByLabel('To date').fill('2099-12-31');
+  await capture('history-filtered-desktop');
+  const [historyDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export history'}).click()]);assert.match(historyDownload.suggestedFilename(),/movements.xlsx/);
+  const historyBook=new ExcelJS.Workbook();await historyBook.xlsx.readFile(await historyDownload.path());
+  const ledger=historyBook.getWorksheet('Stock movements');assert.equal(ledger.rowCount,2);assert.equal(ledger.getCell('B2').value,'QA-FAB-001');assert.equal(ledger.getCell('D2').value,'issue');
   checks.push('Optional Excel template, import preview/confirmation, inventory export, and stock history export.');
   // Only the isolated in-memory QA database is cleaned.
   db.prepare("DELETE FROM movements WHERE item_id IN (SELECT id FROM items WHERE sku LIKE 'QA-%')").run();

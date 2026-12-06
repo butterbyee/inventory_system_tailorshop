@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { createDatabase, defaultDatabasePath, getItems, getMovements, publicUser, verifyPassword, transaction, categories, units } from './db.js';
 import { itemSchema, supplierSchema, movementSchema, parse, fail, text } from './validation.js';
 import { inventoryBook, movementBook, previewImport, insertItem, commitImport } from './spreadsheets.js';
-import { filterInventory } from './filters.js';
+import { filterInventory, filterMovements, movementFiltersSchema } from './filters.js';
 
 const tokenHash=value=>createHash('sha256').update(value).digest('hex');
 const nextUpdatedAt=previous=>new Date(Math.max(Date.now(),Date.parse(previous)+1)).toISOString();
@@ -129,7 +129,7 @@ export function createApp({databasePath=process.env.DATABASE_PATH || defaultData
   app.get('/api/export/inventory',(req,res)=> {
     return download(res,inventoryBook(filterInventory(getItems(db),req.query)),'jessy-apparel-inventory.xlsx');
   });
-  app.get('/api/export/movements',(req,res)=>download(res,movementBook(getMovements(db)),'jessy-apparel-movements.xlsx'));
+  app.get('/api/export/movements',(req,res)=>download(res,movementBook(filterMovements(getMovements(db),parse(movementFiltersSchema,req.query))),'jessy-apparel-movements.xlsx'));
   app.get('/api/import/template',(req,res)=>download(res,inventoryBook([{sku:'FAB-NEW-001',name:'Example cotton fabric',category:'Fabrics',color:'Natural',unit:'meter',quantity:10.5,reorderLevel:5,unitCost:150,location:'Rack A',supplierName:'',notes:'Replace this example before importing.'}],true),'jessy-apparel-import-template.xlsx'));
   const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:4*1024*1024,files:1},fileFilter:(req,file,cb)=>cb(file.originalname.toLowerCase().endsWith('.xlsx')?null:Object.assign(new Error('Upload an .xlsx workbook.'),{status:400}),file.originalname.toLowerCase().endsWith('.xlsx'))});
   for(const action of ['preview','confirm']) app.post(`/api/import/${action}`,upload.single('file'),async(req,res)=> {

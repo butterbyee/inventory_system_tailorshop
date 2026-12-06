@@ -103,6 +103,22 @@ test('invalid Excel rows prevent every row from importing; malformed files fail 
   assert(!db.prepare('SELECT id FROM items WHERE sku=?').get('EXCEL-SHOULD-NOT-SAVE'));
   const invalid=new FormData();invalid.set('file',new Blob(['broken workbook']),'broken.xlsx');const r=await request('/import/preview',{body:invalid});assert.equal(r.status,200);assert(r.data.errors.length>0);
 });
+test('movement date exports include full Philippine days and reject invalid ranges',async()=>{
+  const {data:{id}}=await request('/items',{body:newItem()});
+  const dates=['2026-12-05T15:59:59.999Z','2026-12-05T16:00:00.000Z','2026-12-06T15:59:59.999Z','2026-12-06T16:00:00.000Z'];
+  for(const [index,date] of dates.entries()) {
+    const reference=`DATE-${id}-${index}`;
+    assert.equal((await request('/movements',{body:{itemId:id,type:'receive',quantity:1,reference,reason:'Date boundary test'}})).status,201);
+    db.prepare('UPDATE movements SET created_at=? WHERE reference=?').run(date,reference);
+  }
+  const query=new URLSearchParams({q:`  date-${id}-  `,type:'receive',from:'2026-12-06',to:'2026-12-06'});
+  const result=await request('/export/movements?'+query);assert.equal(result.status,200);
+  const book=new ExcelJS.Workbook();await book.xlsx.load(result.data);
+  assert.deepEqual(book.getWorksheet('Stock movements').getColumn(9).values.slice(2).sort(),[`DATE-${id}-1`,`DATE-${id}-2`]);
+  assert.equal((await request('/export/movements?from=2026-12-07&to=2026-12-06')).status,400);
+  assert.equal((await request('/export/movements?from=2026-02-30')).status,400);
+});
+
 test('inventory supplier filters and trimmed searches match exported rows',async()=>{
   const assigned=newItem({supplierId:1}),unassigned=newItem({supplierId:null});
   assert.equal((await request('/items',{body:assigned})).status,201);

@@ -58,21 +58,31 @@ export function Inventory({ data, query, setQuery, stockFilter, setStockFilter, 
 
 export function Movements({ data, open, notify }: Shared & Notify) {
   const [query, setQuery] = useState(''), [type, setType] = useState(''), [page, setPage] = useState(1), [busy, setBusy] = useState(false);
-  useEffect(() => setPage(1), [query, type]);
-  const filtered = data.movements.filter(m => (!query || [m.itemName, m.sku, m.reference, m.reason].join(' ').toLowerCase().includes(query.toLowerCase())) && (!type || m.type === type));
+  const [from, setFrom] = useState(''), [to, setTo] = useState('');
+  useEffect(() => setPage(1), [query, type, from, to]);
+  const search = query.trim().toLowerCase(), invalidRange = !!from && !!to && from > to;
+  const start = from ? Date.parse(from + 'T00:00:00+08:00') : -Infinity;
+  const end = to ? Date.parse(to + 'T23:59:59.999+08:00') : Infinity;
+  const hasFilters = !!(query || type || from || to);
+  function clearFilters() { setQuery(''); setType(''); setFrom(''); setTo(''); }
+  const filtered = invalidRange ? [] : data.movements.filter(m =>
+    (!search || [m.itemName, m.sku, m.reference, m.reason].join(' ').toLowerCase().includes(search)) &&
+    (!type || m.type === type) && Date.parse(m.createdAt) >= start && Date.parse(m.createdAt) <= end);
   const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 10)));
   async function exportFile() {
     setBusy(true);
-    try { await download('/export/movements', 'jessy-apparel-movements.xlsx'); notify('Stock history downloaded.'); }
+    try { await download('/export/movements?' + new URLSearchParams({ q: query.trim(), type, from, to }), 'jessy-apparel-movements.xlsx'); notify('Stock history downloaded.'); }
     catch (error) { notify((error as Error).message); }
     finally { setBusy(false); }
   }
   return <section className="panel"><div className="table-toolbar">
     <div className="search-field"><Search size={17} /><input aria-label="Search movements" placeholder="Search material or reference…" value={query} onChange={e => setQuery(e.target.value)} /></div>
     <select aria-label="Movement type" value={type} onChange={e => setType(e.target.value)}><option value="">All changes</option><option value="receive">Stock in</option><option value="issue">Stock out</option><option value="adjust">Count corrected</option><option value="opening">Starting stock</option></select>
-    <button className="button" onClick={exportFile} disabled={busy}><ArrowDownToLine size={15} />{busy ? 'Exporting…' : 'Export history'}</button>
-  </div><div className="table-context"><span><strong>{filtered.length}</strong> stock changes</span><span className="muted">Philippine time</span></div>
-    <MovementTable movements={filtered.slice((currentPage - 1) * 10, currentPage * 10)} onItem={id => { const item = data.items.find(i => i.id === id); if (item) open({ kind: 'detail', item }); }} />
+    <button className="button" onClick={exportFile} disabled={busy || invalidRange}><ArrowDownToLine size={15} />{busy ? 'Exporting…' : 'Export history'}</button>
+  </div>
+    <details className="history-filter-options"><summary>Date filters{(from || to) && ' · Active'}</summary><div className="history-filters"><label>From date<input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label><label>To date<input type="date" value={to} onChange={e => setTo(e.target.value)} aria-invalid={invalidRange} aria-describedby={invalidRange ? 'date-range-error' : undefined} /></label></div>{invalidRange && <p id="date-range-error" className="field-help" role="alert">Choose an end date on or after the start date.</p>}</details>
+    <div className="table-context"><span><strong>{filtered.length}</strong> stock changes · Philippine time</span>{hasFilters && <button className="text-button" onClick={clearFilters}>Clear filters<X size={13} /></button>}</div>
+    <MovementTable movements={filtered.slice((currentPage - 1) * 10, currentPage * 10)} emptyAction={hasFilters ? <button className="button" onClick={clearFilters}>Clear filters</button> : undefined} onItem={id => { const item = data.items.find(i => i.id === id); if (item) open({ kind: 'detail', item }); }} />
     <Pagination page={currentPage} total={filtered.length} onChange={setPage} />
   </section>;
 }
