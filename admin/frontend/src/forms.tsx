@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowDownLeft, ArrowDownToLine, ArrowRight, ArrowUpRight, FileCheck2, FileSpreadsheet, Pencil, Plus, RotateCcw, Upload } from 'lucide-react';
 import { api, download, money, number, unitLabel } from './api';
 import { Drawer, Empty, ErrorMessage, MaterialName, SaveButton, Status } from './components';
@@ -7,8 +7,15 @@ import type { DrawerState, ImportPreview, Item, Supplier, Workspace } from './ty
 type Props={state:NonNullable<DrawerState>;data:Workspace;onClose:()=>void;onSaved:(message:string)=>Promise<void>;open:(state:DrawerState)=>void};
 export function WorkspaceDrawer(props:Props) {
   const {state,data,onClose}=props;
+  const dirty=useRef(false);
+  useEffect(()=>{
+    const warn=(event:BeforeUnloadEvent)=>{if(dirty.current){event.preventDefault();event.returnValue='';}};
+    window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);
+  },[]);
+  function requestClose(){if(!dirty.current||window.confirm('Discard your unsaved changes?')){dirty.current=false;onClose();}}
+  const formProps={...props,onClose:requestClose};
   if(state.kind==='detail')return <Detail {...props} item={data.items.find(i=>i.id===state.item.id)||state.item}/>;
-  return <Drawer title={state.kind==='item'?(state.item?'Edit material':'Add material'):state.kind==='movement'?'Update stock':state.kind==='supplier'?(state.supplier?'Edit supplier':'Add supplier'):'Import from Excel'} description={state.kind==='item'?'Keep your material register accurate and easy to find.':state.kind==='movement'?'Choose a material and enter the quantity.':state.kind==='supplier'?'Save the details you need for your next order.':'Review every row before it reaches your stockroom.'} onClose={onClose}>{state.kind==='item'?<ItemForm {...props} item={state.item}/>:state.kind==='movement'?<MovementForm {...props} item={state.item} initialType={state.type}/>:state.kind==='supplier'?<SupplierForm {...props} supplier={state.supplier}/>:<ImportForm {...props}/>}</Drawer>;
+  return <Drawer title={state.kind==='item'?(state.item?'Edit material':'Add material'):state.kind==='movement'?'Update stock':state.kind==='supplier'?(state.supplier?'Edit supplier':'Add supplier'):'Import from Excel'} description={state.kind==='item'?'Keep your material register accurate and easy to find.':state.kind==='movement'?'Choose a material and enter the quantity.':state.kind==='supplier'?'Save the details you need for your next order.':'Review every row before it reaches your stockroom.'} onClose={requestClose} onChange={()=>{dirty.current=true;}}>{state.kind==='item'?<ItemForm {...formProps} item={state.item}/>:state.kind==='movement'?<MovementForm {...formProps} item={state.item} initialType={state.type}/>:state.kind==='supplier'?<SupplierForm {...formProps} supplier={state.supplier}/>:<ImportForm {...formProps}/>}</Drawer>;
 }
 function FormFooter({busy,label,onClose}:{busy:boolean;label?:string;onClose:()=>void}){return <div className="drawer-actions"><button type="button" className="button" onClick={onClose} disabled={busy}>Cancel</button><SaveButton busy={busy} label={label}/></div>;}
 function ItemForm({item,data,onClose,onSaved}:Props&{item?:Item}) {

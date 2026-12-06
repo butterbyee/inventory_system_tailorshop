@@ -70,6 +70,12 @@ try {
   assert.equal(await page.getByRole('textbox',{name:'Search materials'}).inputValue(),'QA-REFRESH-001');
   await page.getByRole('button',{name:'Clear search'}).click();
   await page.getByRole('button',{name:'Add material',exact:true}).click();
+  await dialog.getByLabel('Material name',{exact:true}).fill('Unsaved material');
+  page.once('dialog',confirmation=>confirmation.dismiss());await dialog.getByRole('button',{name:'Close panel'}).click();
+  assert.equal(await dialog.getByLabel('Material name',{exact:true}).inputValue(),'Unsaved material');
+  page.once('dialog',confirmation=>confirmation.accept());await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+  assert.equal(await dialog.count(),0);assert.equal(db.prepare("SELECT COUNT(*) AS n FROM items WHERE name='Unsaved material'").get().n,0);
+  await page.getByRole('button',{name:'Add material',exact:true}).click();
   assert.equal(await dialog.locator('details[open]').count(),0);
   await dialog.getByLabel('Material name',{exact:true}).fill('Browser test linen');await dialog.getByLabel('SKU / material code').fill('QA-FAB-001');await dialog.getByLabel('Opening quantity').fill('10.5');
   await dialog.getByRole('button',{name:'Add material',exact:true}).click();await saved('Material added');
@@ -81,7 +87,7 @@ try {
   await page.getByRole('button',{name:'Browser test linen',exact:true}).click();await dialog.getByRole('button',{name:'Stock in',exact:true}).click();await dialog.getByLabel('Quantity to add').fill('0.125');
   await dialog.getByRole('button',{name:'Save stock in'}).click();await saved('Stock received');assert.match(await page.locator('.quantity-cell').innerText(),/9.375/);
   await page.getByRole('button',{name:'Browser test linen',exact:true}).click();await dialog.getByRole('button',{name:'Stock out',exact:true}).click();await dialog.getByLabel('Quantity to take out').fill('100');
-  assert.match(await page.locator('.balance-preview').innerText(),/Not enough stock/);await dialog.getByRole('button',{name:'Save stock out'}).click();await dialog.getByRole('alert').filter({hasText:'Not enough stock'}).waitFor();await page.keyboard.press('Escape');
+  assert.match(await page.locator('.balance-preview').innerText(),/Not enough stock/);await dialog.getByRole('button',{name:'Save stock out'}).click();await dialog.getByRole('alert').filter({hasText:'Not enough stock'}).waitFor();page.once('dialog',confirmation=>confirmation.accept());await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Browser test linen',exact:true}).click();await dialog.getByRole('button',{name:'Correct count'}).click();
   await dialog.getByLabel('Actual stock count').fill('8.25');await dialog.getByLabel('Reason for correction').fill('Physical stock check');await dialog.getByRole('button',{name:'Correct count'}).click();await saved('Stock count corrected');assert.match(await page.locator('.quantity-cell').innerText(),/8.25/);
   checks.push('Minimal material form, fractional stock in/out without required notes, persistence, overdraft rejection, and count correction.');
