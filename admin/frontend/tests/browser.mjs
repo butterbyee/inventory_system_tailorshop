@@ -79,6 +79,13 @@ try {
   await page.getByRole('button',{name:'Browser test linen',exact:true}).click();await dialog.getByRole('button',{name:'Correct count'}).click();
   await dialog.getByLabel('Actual stock count').fill('8.25');await dialog.getByLabel('Reason for correction').fill('Physical stock check');await dialog.getByRole('button',{name:'Correct count'}).click();await saved('Stock count corrected');assert.match(await page.locator('.quantity-cell').innerText(),/8.25/);
   checks.push('Minimal material form, fractional stock in/out without required notes, persistence, overdraft rejection, and count correction.');
+  await page.getByRole('button',{name:'Browser test linen',exact:true}).click();await dialog.getByRole('link',{name:'View full stock history'}).click();
+  await page.getByRole('heading',{name:'Stock history',exact:true}).waitFor();
+  const historyId=String(db.prepare("SELECT id FROM items WHERE sku='QA-FAB-001'").get().id);
+  assert.equal(await page.getByRole('combobox',{name:'Filter history material'}).inputValue(),historyId);
+  assert.equal(await page.locator('tbody tr').count(),4);await page.reload();
+  assert.equal(await page.getByRole('combobox',{name:'Filter history material'}).inputValue(),historyId);
+  await navigate('inventory');await page.getByRole('textbox',{name:'Search materials'}).fill('QA-FAB-001');
   await page.getByRole('button',{name:'Browser test linen',exact:true}).click();await dialog.getByRole('button',{name:'Edit material',exact:true}).click();
   await dialog.getByText('More details (optional)',{exact:true}).click();await dialog.getByLabel('Color / variant').fill('Natural');await dialog.getByLabel('Unit cost').fill('150.25');await dialog.getByRole('button',{name:'Save material'}).click();await saved('Material details updated');
   await page.getByRole('button',{name:'Browser test linen',exact:true}).click();await dialog.getByRole('button',{name:'Edit material',exact:true}).click();

@@ -103,6 +103,16 @@ test('invalid Excel rows prevent every row from importing; malformed files fail 
   assert(!db.prepare('SELECT id FROM items WHERE sku=?').get('EXCEL-SHOULD-NOT-SAVE'));
   const invalid=new FormData();invalid.set('file',new Blob(['broken workbook']),'broken.xlsx');const r=await request('/import/preview',{body:invalid});assert.equal(r.status,200);assert(r.data.errors.length>0);
 });
+test('material history exports isolate a material even when names are identical',async()=>{
+  const first=newItem({name:'Identical cotton'}),second=newItem({name:'Identical cotton'});
+  const {data:{id}}=await request('/items',{body:first});await request('/items',{body:second});
+  await request('/movements',{body:{itemId:id,type:'receive',quantity:1,reason:'Material history test'}});
+  const result=await request('/export/movements?item='+id);assert.equal(result.status,200);
+  const book=new ExcelJS.Workbook();await book.xlsx.load(result.data);const sheet=book.getWorksheet('Stock movements');
+  assert.equal(sheet.rowCount,3);assert(sheet.getColumn(2).values.slice(2).every(sku=>sku===first.sku.toUpperCase()));
+  assert.equal((await request('/export/movements?item=-1')).status,400);
+});
+
 test('restock exports include exact unit gaps and supplier contacts only for low stock',async()=>{
   const prefix='RESTOCK-'+crypto.randomUUID().slice(0,8).toUpperCase();
   for(const item of [newItem({sku:prefix+'-LOW',quantity:0.1,reorderLevel:0.3,supplierId:1}),newItem({sku:prefix+'-AT',quantity:0.3,reorderLevel:0.3}),newItem({sku:prefix+'-OK',quantity:1,reorderLevel:0.3})])assert.equal((await request('/items',{body:item})).status,201);

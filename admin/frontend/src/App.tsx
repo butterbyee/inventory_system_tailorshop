@@ -11,7 +11,7 @@ const pages = [
   { id: 'movements' as const, label: 'Stock history', icon: ClipboardList },
 ];
 const pageFromHash = (): Page => {
-  const route = location.hash.slice(1);
+  const route = location.hash.slice(1).split('?')[0];
   return route === 'movements' || route === 'settings' ? route : 'inventory';
 };
 
