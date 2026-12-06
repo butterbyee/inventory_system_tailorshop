@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, ClipboardList, FlaskConical, LogOut, Menu, Package, Plus, Settings, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, ClipboardList, FlaskConical, LogOut, Menu, Package, Plus, RefreshCw, Settings, X } from 'lucide-react';
 import { api, initials } from './api';
 import { Brand, Busy, ErrorMessage } from './components';
 import { Inventory, Movements, WorkspaceSettings } from './pages';
@@ -94,7 +94,7 @@ export default function App() {
       </div>
     </aside>
     <div className="workspace-main">
-      <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" aria-expanded={mobile} onClick={() => setMobile(true)}><Menu size={21} /></button><span className="breadcrumb">Tailor shop inventory</span></div><span className="demo-label"><FlaskConical size={13} />Demo data</span></header>
+      <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" aria-expanded={mobile} onClick={() => setMobile(true)}><Menu size={21} /></button><span className="breadcrumb">Tailor shop inventory</span></div><div className="topbar-actions">{data && <button className="icon-button" title={refreshing ? 'Refreshing inventory…' : 'Refresh inventory'} aria-label="Refresh inventory" disabled={refreshing || !!drawer} onClick={() => void refresh()}><RefreshCw size={17} className={refreshing ? 'spin' : undefined} /></button>}<span className="demo-label"><FlaskConical size={13} />Demo data</span></div></header>
       <main className="main-content">
         {!data ? loadError ? <div className="load-error"><ErrorMessage message={loadError} /><button className="button" onClick={refresh}>Try again</button></div> : <Busy /> : <>
           <div className="page-heading"><div><h1>{page === 'inventory' ? 'Inventory' : page === 'movements' ? 'Stock history' : 'Settings'}</h1><p>{page === 'inventory' ? 'Find a material, check stock, or record a change.' : page === 'movements' ? 'Every stock in, stock out, and count adjustment.' : 'Your admin profile and optional supplier details.'}</p></div>

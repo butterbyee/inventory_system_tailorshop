@@ -63,6 +63,12 @@ try {
   await page.getByRole('button',{name:'Next page'}).click();assert.match(await page.locator('.pagination').innerText(),/Page 2/);await page.getByRole('button',{name:'Previous page'}).click();
   await page.getByRole('button',{name:'On hand'}).click();await page.getByRole('button',{name:'On hand'}).click();
   checks.push('Inventory search, empty state, category and low-stock filters, sorting, and pagination.');
+  await page.getByRole('textbox',{name:'Search materials'}).fill('QA-REFRESH-001');
+  await page.getByRole('heading',{name:'No materials found'}).waitFor();
+  assert.equal((await context.request.post(base+'/api/items',{data:{sku:'QA-REFRESH-001',name:'Refresh check linen',category:'Fabrics',unit:'meter',quantity:0,reorderLevel:1,unitCost:0}})).status(),201);
+  await page.getByRole('button',{name:'Refresh inventory'}).click();await page.getByRole('button',{name:'Refresh check linen',exact:true}).waitFor();
+  assert.equal(await page.getByRole('textbox',{name:'Search materials'}).inputValue(),'QA-REFRESH-001');
+  await page.getByRole('button',{name:'Clear search'}).click();
   await page.getByRole('button',{name:'Add material',exact:true}).click();
   assert.equal(await dialog.locator('details[open]').count(),0);
   await dialog.getByLabel('Material name',{exact:true}).fill('Browser test linen');await dialog.getByLabel('SKU / material code').fill('QA-FAB-001');await dialog.getByLabel('Opening quantity').fill('10.5');
@@ -123,6 +129,8 @@ try {
   await page.setViewportSize({width:390,height:844});
   for(const route of ['inventory','movements','settings']) {
     await navigate(route);await capture(route+'-mobile');
+    if(route==='inventory') { await page.locator('.excel-tools summary').click();await capture('inventory-tools-mobile'); }
+    if(route==='movements') { await page.locator('.history-filter-options summary').click();await page.getByLabel('From date').fill('2000-01-01');await capture('history-filters-mobile'); }
     if(route==='inventory')assert(await page.locator('.quantity-cell').first().evaluate(el=>el.getBoundingClientRect().right<=innerWidth),'Mobile stock balance must be visible without scrolling');
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' mobile page overflows');
   }
@@ -131,6 +139,8 @@ try {
   await page.getByRole('button',{name:'Add material',exact:true}).click();await capture('material-mobile');await page.keyboard.press('Escape');assert.equal(await dialog.count(),0);
   for(const route of ['inventory','movements','settings']) {
     await page.setViewportSize({width:320,height:700});await navigate(route);
+    if(route==='inventory')await page.locator('.excel-tools summary').click();
+    if(route==='movements')await page.locator('.history-filter-options summary').click();
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' narrow mobile page overflows');
   }
   await page.setViewportSize({width:390,height:844});

@@ -438,6 +438,13 @@ a {
   gap: 8px
 }
 
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0
+}
+
 .breadcrumb {
   font-size: var(--text-small);
   color: var(--muted);
@@ -590,6 +597,11 @@ a {
   padding: 24px 24px 14px
 }
 
+.table-toolbar>select {
+  max-width: 100%;
+  min-width: 0
+}
+
 .search-field {
   display: flex;
   align-items: center;
@@ -634,6 +646,7 @@ a {
 
 .table-context {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
   padding: 10px 24px 20px;
@@ -658,6 +671,7 @@ a {
 
 .excel-tools-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 6px
 }
