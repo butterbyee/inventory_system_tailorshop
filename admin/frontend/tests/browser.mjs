@@ -49,6 +49,14 @@ try {
   await page.getByRole('button',{name:'Clear search'}).click();await page.getByRole('combobox',{name:'Filter category'}).selectOption('Fabrics');
   assert.equal(await page.locator('.inventory-table tbody tr').count(),8);
   await page.getByRole('combobox',{name:'Filter category'}).selectOption('');
+  const workspace=await (await context.request.get(base+'/api/workspace')).json();
+  const supplierId=String(workspace.suppliers[0].id);
+  await page.getByRole('combobox',{name:'Filter supplier'}).selectOption(supplierId);
+  assert.equal(await page.locator('.inventory-table tbody tr').count(),Math.min(10,workspace.items.filter(i=>String(i.supplierId)===supplierId).length));
+  await page.getByRole('combobox',{name:'Filter supplier'}).selectOption('');
+  await page.getByRole('textbox',{name:'Search materials'}).fill('  FAB-001  ');
+  assert.equal(await page.locator('.inventory-table tbody tr').count(),1);
+  await page.getByRole('button',{name:'Clear search'}).click();
   await page.getByRole('button',{name:'Low stock',exact:false}).click();assert.equal(await page.locator('.inventory-table tbody tr').count(),7);
   await page.getByRole('button',{name:'Out of stock',exact:false}).click();assert.equal(await page.locator('.inventory-table tbody tr').count(),2);
   await page.getByRole('button',{name:'All materials',exact:false}).click();

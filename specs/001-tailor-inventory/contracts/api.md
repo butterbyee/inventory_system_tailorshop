@@ -14,7 +14,7 @@ All endpoints start /api. JSON errors return {error}. Authenticated routes requi
 | POST | /suppliers | create validated supplier; administrator |
 | PATCH | /suppliers/:id | edit supplier; administrator |
 | PATCH | /profile | update own display name |
-| GET | /export/inventory | XLSX, q/category/status filters |
+| GET | /export/inventory | XLSX, trimmed q/category/status/supplier filters; supplier=unassigned includes materials without a supplier |
 | GET | /export/movements | XLSX movement ledger |
 | GET | /import/template | XLSX example and instructions |
 | POST | /import/preview | multipart file, row-level preview; administrator |

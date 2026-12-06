@@ -10,19 +10,21 @@ type Notify = { notify: (message: string) => void };
 export function Inventory({ data, query, setQuery, stockFilter, setStockFilter, open, notify, searchRef }: Shared & Notify & {
   query: string; setQuery: (s: string) => void; stockFilter: string; setStockFilter: (s: string) => void; searchRef: RefObject<HTMLInputElement | null>;
 }) {
-  const [category, setCategory] = useState(''), [page, setPage] = useState(1);
+  const [category, setCategory] = useState(''), [supplier, setSupplier] = useState(''), [page, setPage] = useState(1);
   const [sort, setSort] = useState<'name' | 'quantity'>('name'), [direction, setDirection] = useState(1), [downloading, setDownloading] = useState(false);
-  useEffect(() => setPage(1), [query, category, stockFilter, sort, direction]);
+  useEffect(() => setPage(1), [query, category, supplier, stockFilter, sort, direction]);
+  const search = query.trim().toLowerCase();
   const filtered = useMemo(() => data.items.filter(i =>
-    (!query || [i.name, i.sku, i.color, i.location, i.supplierName].join(' ').toLowerCase().includes(query.toLowerCase())) &&
-    (!category || i.category === category) && (!stockFilter || (stockFilter === 'attention' ? i.status !== 'In stock' : i.status === stockFilter))
-  ).sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : a.quantity - b.quantity) * direction), [data.items, query, category, stockFilter, sort, direction]);
+    (!search || [i.name, i.sku, i.color, i.location, i.supplierName].join(' ').toLowerCase().includes(search)) &&
+    (!category || i.category === category) && (!supplier || (supplier === 'unassigned' ? i.supplierId === null : String(i.supplierId) === supplier)) &&
+    (!stockFilter || (stockFilter === 'attention' ? i.status !== 'In stock' : i.status === stockFilter))
+  ).sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : a.quantity - b.quantity) * direction), [data.items, search, category, supplier, stockFilter, sort, direction]);
   const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 10)));
   function toggleSort(key: typeof sort) { if (sort === key) setDirection(-direction); else { setSort(key); setDirection(1); } }
-  function clearFilters() { setQuery(''); setCategory(''); setStockFilter(''); }
+  function clearFilters() { setQuery(''); setCategory(''); setSupplier(''); setStockFilter(''); }
   async function exportFile() {
     setDownloading(true);
-    try { const q = new URLSearchParams({ q: query, category, status: stockFilter }); await download('/export/inventory?' + q, 'jessy-apparel-inventory.xlsx'); notify('Inventory workbook downloaded.'); }
+    try { const q = new URLSearchParams({ q: query.trim(), category, supplier, status: stockFilter }); await download('/export/inventory?' + q, 'jessy-apparel-inventory.xlsx'); notify('Inventory workbook downloaded.'); }
     catch (error) { notify((error as Error).message); }
     finally { setDownloading(false); }
   }
@@ -36,9 +38,10 @@ export function Inventory({ data, query, setQuery, stockFilter, setStockFilter, 
       <div className="table-toolbar">
         <div className="search-field"><Search size={17} /><input ref={searchRef} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search name, code, or color…" aria-label="Search materials" />{query ? <button className="icon-button" aria-label="Clear search" onClick={() => setQuery('')}><X size={15} /></button> : <kbd>/</kbd>}</div>
         <select aria-label="Filter category" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>{data.categories.map(c => <option key={c}>{c}</option>)}</select>
+        <select aria-label="Filter supplier" value={supplier} onChange={e => setSupplier(e.target.value)}><option value="">All suppliers</option><option value="unassigned">No supplier assigned</option>{data.suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
         <details className="excel-tools"><summary>Excel tools</summary><div className="excel-tools-actions"><button className="button" onClick={() => open({ kind: 'import' })}><Upload size={15} />Import</button><button className="button" onClick={exportFile} disabled={downloading}><ArrowDownToLine size={15} />{downloading ? 'Exporting…' : 'Export'}</button></div></details>
       </div>
-      <div className="table-context"><span><strong>{filtered.length}</strong> {filtered.length === 1 ? 'material' : 'materials'}</span>{(query || category || stockFilter) && <button className="text-button" onClick={clearFilters}>Clear filters<X size={13} /></button>}</div>
+      <div className="table-context"><span><strong>{filtered.length}</strong> {filtered.length === 1 ? 'material' : 'materials'}</span>{(query || category || supplier || stockFilter) && <button className="text-button" onClick={clearFilters}>Clear filters<X size={13} /></button>}</div>
       <div className="table-scroll"><table className="inventory-table"><thead><tr>
         <th aria-sort={sort === 'name' ? direction === 1 ? 'ascending' : 'descending' : 'none'}><button onClick={() => toggleSort('name')} className="table-sort">Material<ArrowUpDown size={13} /></button></th><th className="category-cell">Category</th>
         <th className="numeric" aria-sort={sort === 'quantity' ? direction === 1 ? 'ascending' : 'descending' : 'none'}><button onClick={() => toggleSort('quantity')} className="table-sort">On hand<ArrowUpDown size={13} /></button></th><th className="stock-status-cell">Status</th><th className="item-actions"><span className="sr-only">Actions</span></th>

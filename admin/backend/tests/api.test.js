@@ -103,6 +103,21 @@ test('invalid Excel rows prevent every row from importing; malformed files fail 
   assert(!db.prepare('SELECT id FROM items WHERE sku=?').get('EXCEL-SHOULD-NOT-SAVE'));
   const invalid=new FormData();invalid.set('file',new Blob(['broken workbook']),'broken.xlsx');const r=await request('/import/preview',{body:invalid});assert.equal(r.status,200);assert(r.data.errors.length>0);
 });
+test('inventory supplier filters and trimmed searches match exported rows',async()=>{
+  const assigned=newItem({supplierId:1}),unassigned=newItem({supplierId:null});
+  assert.equal((await request('/items',{body:assigned})).status,201);
+  assert.equal((await request('/items',{body:unassigned})).status,201);
+  async function skus(query) {
+    const result=await request('/export/inventory?'+new URLSearchParams(query));
+    assert.equal(result.status,200);const book=new ExcelJS.Workbook();await book.xlsx.load(result.data);
+    return book.getWorksheet('Inventory').getColumn(1).values.slice(2);
+  }
+  assert.deepEqual(await skus({q:'  '+assigned.sku.toLowerCase()+'  ',supplier:'1'}),[assigned.sku.toUpperCase()]);
+  assert.deepEqual(await skus({q:assigned.sku,supplier:'unassigned'}),[]);
+  assert.deepEqual(await skus({q:unassigned.sku,supplier:'unassigned'}),[unassigned.sku.toUpperCase()]);
+  assert.deepEqual(await skus({q:unassigned.sku,supplier:'1'}),[]);
+});
+
 test('stale material edits cannot overwrite newer details or stock changes',async()=>{
   const item=newItem(),created=await request('/items',{body:item}),id=created.data.id;
   const {quantity,...metadata}=item;

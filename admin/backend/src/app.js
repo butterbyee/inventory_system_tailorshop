@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { createDatabase, defaultDatabasePath, getItems, getMovements, publicUser, verifyPassword, transaction, categories, units } from './db.js';
 import { itemSchema, supplierSchema, movementSchema, parse, fail, text } from './validation.js';
 import { inventoryBook, movementBook, previewImport, insertItem, commitImport } from './spreadsheets.js';
+import { filterInventory } from './filters.js';
 
 const tokenHash=value=>createHash('sha256').update(value).digest('hex');
 const nextUpdatedAt=previous=>new Date(Math.max(Date.now(),Date.parse(previous)+1)).toISOString();
@@ -126,11 +127,7 @@ export function createApp({databasePath=process.env.DATABASE_PATH || defaultData
     res.send(Buffer.from(await book.xlsx.writeBuffer()));
   }
   app.get('/api/export/inventory',(req,res)=> {
-    let items=getItems(db);const {q,category,status}=req.query;
-    if(typeof q==='string') items=items.filter(i=>[i.name,i.sku,i.color,i.location,i.supplierName].join(' ').toLowerCase().includes(q.toLowerCase()));
-    if(typeof category==='string'&&category) items=items.filter(i=>i.category===category);
-    if(typeof status==='string'&&status) items=items.filter(i=>status==='attention'?i.status!=='In stock':i.status===status);
-    return download(res,inventoryBook(items),'jessy-apparel-inventory.xlsx');
+    return download(res,inventoryBook(filterInventory(getItems(db),req.query)),'jessy-apparel-inventory.xlsx');
   });
   app.get('/api/export/movements',(req,res)=>download(res,movementBook(getMovements(db)),'jessy-apparel-movements.xlsx'));
   app.get('/api/import/template',(req,res)=>download(res,inventoryBook([{sku:'FAB-NEW-001',name:'Example cotton fabric',category:'Fabrics',color:'Natural',unit:'meter',quantity:10.5,reorderLevel:5,unitCost:150,location:'Rack A',supplierName:'',notes:'Replace this example before importing.'}],true),'jessy-apparel-import-template.xlsx'));
